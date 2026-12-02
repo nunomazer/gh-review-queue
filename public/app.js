@@ -2,7 +2,7 @@ import { derivePrState } from './lib/state.js';
 import { buildView } from './lib/view.js';
 import { loadPrefs, savePrefs, INTERVAL_OPTIONS_MIN } from './lib/prefs.js';
 import { reconcileDone, notificationFor } from './lib/notify.js';
-import { STATE_LABELS, REASON_LABELS, CI_LABELS, formatClock, formatShortAge, problemText } from './lib/messages.js';
+import { STATE_LABELS, REASON_LABELS, CI_LABELS, formatShortAge, problemText } from './lib/messages.js';
 import { createLineParser, initialLiveState, beginRefresh, applyEvent, livePrs, affectsList } from './lib/live.js';
 
 const UPDATED_TICK_MS = 15000;
