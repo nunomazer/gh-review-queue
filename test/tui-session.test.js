@@ -1,0 +1,92 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { makePr } from './helpers.js';
+import {
+  applySessionEvent, beginSessionRefresh, createSession, filterSummary, markSeen, sessionView,
+} from '../src/tui/session.js';
+
+const NOW = Date.parse('2026-11-10T00:00:00Z');
+const options = (overrides = {}) => ({
+  reviewer: '__all__', myqueue: false, author: '__all__', repo: '__all__',
+  sort: 'oldest', group: false, intervalMin: 5, notify: false, ...overrides,
+});
+const forSam = (o = {}) => makePr({ pendingReviewers: [{ kind: 'user', name: 'sam' }], author: 'ana', ...o });
+const viewer = { type: 'viewer', login: 'sam' };
+const repoEvent = (repo, prs) => ({ type: 'repo', repo, prs });
+const done = (prs, cached = false) => ({
+  type: 'done', cached, snapshot: { prs, viewerLogin: 'sam', failedRepos: [], fetchedAt: NOW },
+});
+const feed = (session, ...events) => events.reduce((current, event) => applySessionEvent(current, event).session, session);
+
+test('no pull request is new before the first refresh ends', () => {
+  const session = feed(createSession(options()), viewer, repoEvent('repo-a', [forSam()]));
+  const { view, newCount } = sessionView(session, NOW);
+  assert.equal(view.shown, 1);
+  assert.equal(view.groups[0].rows.some((row) => row.isNew), false);
+  assert.equal(newCount, 0);
+});
+
+test('the first refresh sets the baseline and does not notify', () => {
+  const result = applySessionEvent(createSession(options()), done([forSam()]));
+  assert.deepEqual(result.notifyIds, []);
+  assert.equal(sessionView(result.session, NOW).newCount, 0);
+});
+
+test('a request that arrives later is new and notified once', () => {
+  let session = feed(createSession(options()), done([forSam()]));
+  const prs = [forSam(), forSam({ id: 'PR_2', number: 2, key: 'repo-a#2' })];
+  let result = applySessionEvent(session, done(prs));
+  assert.deepEqual(result.notifyIds, ['PR_2']);
+  assert.equal(sessionView(result.session, NOW).newCount, 1);
+  result = applySessionEvent(result.session, done(prs));
+  assert.deepEqual(result.notifyIds, []);
+});
+
+test("new marks and notifications follow the panel's slice", () => {
+  const session = feed(createSession(options({ repo: 'repo-a' })), done([forSam()]));
+  const other = forSam({ id: 'PR_2', number: 2, repo: 'repo-b', key: 'repo-b#2' });
+  const result = applySessionEvent(session, done([forSam(), other]));
+  assert.deepEqual(result.notifyIds, []);
+  assert.equal(sessionView(result.session, NOW).newCount, 0);
+});
+
+test('opening a pull request clears its mark', () => {
+  const session = feed(createSession(options()), done([forSam()]));
+  const { session: next } = applySessionEvent(session, done([forSam(), forSam({ id: 'PR_2', number: 2, key: 'repo-a#2' })]));
+  assert.equal(sessionView(next, NOW).newCount, 1);
+  assert.equal(sessionView(markSeen(next, 'PR_2'), NOW).newCount, 0);
+});
+
+test('team requests are not new', () => {
+  const session = feed(createSession(options()), done([forSam()]));
+  const team = makePr({ id: 'PR_3', number: 3, key: 'repo-a#3', pendingReviewers: [{ kind: 'team', name: 'core' }] });
+  const result = applySessionEvent(session, done([forSam(), team]));
+  assert.deepEqual(result.notifyIds, []);
+  assert.equal(sessionView(result.session, NOW).newCount, 0);
+});
+
+test('--myqueue waits for the viewer login and then filters by it', () => {
+  const other = makePr({ id: 'PR_9', number: 9, key: 'repo-a#9', pendingReviewers: [{ kind: 'user', name: 'bob' }] });
+  let session = feed(createSession(options({ myqueue: true })), repoEvent('repo-a', [forSam(), other]));
+  assert.equal(sessionView(session, NOW), null);
+  session = feed(session, viewer);
+  const { view } = sessionView(session, NOW);
+  assert.deepEqual(view.groups[0].rows.map((row) => row.id), ['PR_1']);
+});
+
+test('a failed first refresh leaves no data and stops refreshing', () => {
+  let session = beginSessionRefresh(createSession(options()));
+  assert.equal(session.refreshing, true);
+  session = feed(session, { type: 'error', error: { kind: 'unknown', message: 'boom' } });
+  assert.equal(sessionView(session, NOW), null);
+  assert.equal(session.refreshing, false);
+});
+
+test('filterSummary describes the active filters', () => {
+  assert.deepEqual(filterSummary(createSession(options({ myqueue: true }))), ['my queue']);
+  assert.deepEqual(filterSummary(feed(createSession(options({ myqueue: true })), viewer)), ['reviewer: sam']);
+  assert.deepEqual(filterSummary(createSession(options({ reviewer: 'team:core' }))), ['reviewer: core (team)']);
+  assert.deepEqual(filterSummary(createSession(options({ reviewer: '__none__' }))), ['no reviewer']);
+  assert.deepEqual(filterSummary(createSession(options({ author: 'ana', repo: 'web-app' }))), ['author: ana', 'repo: web-app']);
+  assert.deepEqual(filterSummary(createSession(options())), []);
+});
