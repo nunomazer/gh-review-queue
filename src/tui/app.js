@@ -215,7 +215,7 @@ export function runTerminal({
       const at = now();
       const isDouble = pendingClick !== null && pendingClick.id === id && at - pendingClick.at <= DOUBLE_CLICK_MS;
       selectedId = id;
-      followSelection = true;
+      followSelection = false;
       if (isDouble) {
         pendingClick = null;
         open(id);
