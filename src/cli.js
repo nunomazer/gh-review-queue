@@ -28,7 +28,7 @@ export class UsageError extends Error {}
  * @returns {string[]} States in display order.
  */
 function parseStates(value) {
-  const states = value.split(',').map((item) => STATE_FLAG_VALUES[item.trim()]);
+  const states = value.split(',').map((item) => (Object.hasOwn(STATE_FLAG_VALUES, item.trim()) ? STATE_FLAG_VALUES[item.trim()] : undefined));
   if (states.includes(undefined)) {
     throw new UsageError('--state must be a comma-separated list of awaiting, no-reviewer, changes, blocked, ready.');
   }

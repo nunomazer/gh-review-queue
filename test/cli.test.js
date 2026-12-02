@@ -148,7 +148,7 @@ test('--state ignores spaces and repeats and keeps display order', () => {
 
 test('--state rejects empty and unknown values', () => {
   const expected = '--state must be a comma-separated list of awaiting, no-reviewer, changes, blocked, ready.';
-  for (const value of ['', 'x', 'awaiting,']) {
+  for (const value of ['', 'x', 'awaiting,', 'constructor']) {
     assert.equal(messageOf([...T, '--state', value]), expected);
   }
 });
