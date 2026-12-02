@@ -31,6 +31,13 @@ test('emits progress, repos and builds the snapshot', async () => {
   assert.equal(snapshot.fetchedAt, '2026-12-01T12:00:00.000Z');
 });
 
+test('emits the viewer login right after listing repositories', async () => {
+  const { events, emit } = collect();
+  await runRefresh({ client: fakeClient({ repos: [repo('a'), repo('b')] }), org: 'acme', previous: null, emit, now: NOW });
+  assert.deepEqual(events[1], { type: 'viewer', login: 'ana' });
+  assert.deepEqual(events[2], { type: 'progress', message: 'Loading a (1 of 2)…' });
+});
+
 test('starts repos in name order with at most 4 in flight', async () => {
   let inFlight = 0;
   let maxInFlight = 0;

@@ -21,6 +21,18 @@ test('parser joins lines split across chunks', () => {
   assert.equal(events.length, 3);
 });
 
+test('viewer event stores the login before the refresh ends', () => {
+  const state = applyEvent(initialLiveState(null), { type: 'viewer', login: 'ana' });
+  assert.equal(state.viewerLogin, 'ana');
+  const done = applyEvent(state, { type: 'done', snapshot: null, cached: true });
+  assert.equal(done.viewerLogin, 'ana');
+});
+
+test('initial state takes the login from the snapshot', () => {
+  assert.equal(initialLiveState(snapshotOf([])).viewerLogin, 'ana');
+  assert.equal(initialLiveState(null).viewerLogin, null);
+});
+
 test('initial state from a snapshot groups PRs by repo', () => {
   const state = initialLiveState(snapshotOf([pr('a', 1), pr('b', 2), pr('a', 3)]));
   assert.deepEqual([...state.repos.keys()], ['a', 'b']);
@@ -82,6 +94,7 @@ test('applyEvent does not mutate the previous state', () => {
 test('only events that change the pull requests on screen need a list render', async () => {
   const { affectsList } = await import('../public/lib/live.js');
   assert.equal(affectsList({ type: 'progress', message: 'x' }), false);
+  assert.equal(affectsList({ type: 'viewer', login: 'ana' }), false);
   assert.equal(affectsList({ type: 'repo_failed', repo: 'a', error: {} }), false);
   assert.equal(affectsList({ type: 'repo', repo: 'a', prs: [] }), true);
   assert.equal(affectsList({ type: 'done', snapshot: null, cached: true }), true);

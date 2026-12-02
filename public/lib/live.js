@@ -7,6 +7,7 @@
  * @property {Snapshot|null} snapshot Last complete refresh.
  * @property {string|null} progress Action in progress, or null when idle.
  * @property {string[]} failedRepos Repositories that failed in the refresh in progress.
+ * @property {string|null} viewerLogin Login of the authenticated user, once known.
  * @property {{kind: string, message?: string, resetAt?: number, repos?: string[]}|null} problem
  */
 
@@ -69,6 +70,7 @@ export function initialLiveState(snapshot) {
     progress: null,
     failedRepos: [],
     problem: null,
+    viewerLogin: snapshot?.viewerLogin ?? null,
   };
 }
 
@@ -89,6 +91,8 @@ export function applyEvent(state, event) {
   switch (event.type) {
     case 'progress':
       return { ...state, progress: event.message };
+    case 'viewer':
+      return { ...state, viewerLogin: event.login };
     case 'repo': {
       const repos = new Map(state.repos);
       repos.set(event.repo, event.prs);
@@ -102,6 +106,7 @@ export function applyEvent(state, event) {
         ...state,
         repos: groupByRepo(event.snapshot?.prs ?? []),
         snapshot: event.snapshot,
+        viewerLogin: event.snapshot?.viewerLogin ?? state.viewerLogin,
         progress: null,
         problem: failed.length > 0 ? { kind: 'partial', repos: failed } : null,
       };

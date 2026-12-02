@@ -2,23 +2,9 @@ import { derivePrState } from './lib/state.js';
 import { buildView } from './lib/view.js';
 import { loadPrefs, savePrefs, INTERVAL_OPTIONS_MIN } from './lib/prefs.js';
 import { reconcileDone, notificationFor } from './lib/notify.js';
+import { STATE_LABELS, REASON_LABELS, CI_LABELS, formatClock, formatShortAge, problemText } from './lib/messages.js';
 import { createLineParser, initialLiveState, beginRefresh, applyEvent, livePrs, affectsList } from './lib/live.js';
 
-const STATE_LABELS = {
-  no_reviewer: 'No reviewer',
-  awaiting_review: 'Awaiting review',
-  changes_requested: 'Changes requested',
-  approved_blocked: 'Approved, blocked',
-  ready: 'Ready to merge',
-};
-const REASON_LABELS = {
-  ci_failing: 'CI failing',
-  ci_running: 'CI running',
-  conflict: 'Merge conflict',
-  github_blocked: 'Blocked by GitHub',
-  merge_unknown: 'Mergeability pending',
-};
-const CI_LABELS = { success: 'CI ✓', failure: 'CI ✗', pending: 'CI …', none: '' };
 const UPDATED_TICK_MS = 15000;
 
 const storage = (() => {
@@ -71,7 +57,6 @@ function link(url, text, id, isNew) {
   return anchor;
 }
 
-const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 const viewerLogin = () => live.snapshot?.viewerLogin ?? null;
 const lastSuccessAt = () => (live.snapshot ? Date.parse(live.snapshot.fetchedAt) || null : null);
 const currentView = () => buildView(livePrs(live).map((pr) => ({ pr, status: derivePrState(pr) })), prefs, viewerLogin(), Date.now());
@@ -86,42 +71,12 @@ function markSeen(ids) {
   render();
 }
 
-function shortAge(ms) {
-  const seconds = Math.max(0, Math.round(ms / 1000));
-  if (seconds < 60) {
-    return `${seconds} s`;
-  }
-  if (seconds < 3600) {
-    return `${Math.floor(seconds / 60)} min`;
-  }
-  return `${Math.floor(seconds / 3600)} h`;
-}
-
 function renderUpdated() {
   const at = lastSuccessAt();
   if (at) {
-    $('updated').textContent = `Updated ${shortAge(Date.now() - at)} ago`;
+    $('updated').textContent = `Updated ${formatShortAge(Date.now() - at)} ago`;
   } else {
     $('updated').textContent = refreshing ? 'Loading…' : '';
-  }
-}
-
-function problemText(problem) {
-  const at = lastSuccessAt();
-  const since = at ? ` Showing data from ${clock(at)}.` : '';
-  switch (problem.kind) {
-    case 'auth':
-      return 'GitHub CLI is not authenticated. Run "gh auth login" and press Refresh.';
-    case 'stopped':
-      return `The review-queue process is not running. Start it with "gh review-queue --org ${org}".`;
-    case 'transient':
-      return `GitHub did not respond.${since}`;
-    case 'rate_limited':
-      return `GitHub rate limit reached.${since} Next refresh after ${clock(problem.resetAt)}.`;
-    case 'partial':
-      return `Could not load ${problem.repos.join(', ')}. Showing their previous data.`;
-    default:
-      return `GitHub returned an error: ${problem.message}.${since}`;
   }
 }
 
@@ -235,7 +190,7 @@ function render() {
   $('view').value = prefs.group ? 'repo' : 'list';
 
   $('banner').hidden = live.problem === null;
-  $('banner').textContent = live.problem ? problemText(live.problem) : '';
+  $('banner').textContent = live.problem ? problemText(live.problem, { org, lastSuccessAt: lastSuccessAt(), refreshKey: 'Refresh' }) : '';
 
   renderUpdated();
   renderList(view);

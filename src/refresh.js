@@ -25,6 +25,7 @@ export async function runRefresh({ client, org, previous, emit, concurrency = RE
   const startedAt = now().getTime();
   emit({ type: 'progress', message: 'Loading repositories…' });
   const list = await client.listRepos(org);
+  emit({ type: 'viewer', login: list.viewerLogin });
   const total = list.repos.length;
   const results = new Map();
   const failed = new Set();

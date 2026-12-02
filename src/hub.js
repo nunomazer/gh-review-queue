@@ -1,15 +1,11 @@
+import { formatClock } from '../public/lib/messages.js';
+
 /** @typedef {import('../public/lib/types.js').Snapshot} Snapshot */
+
+export { formatClock } from '../public/lib/messages.js';
 
 export const AUTO_REFRESH_GAP_MS = 60000;
 export const SECONDARY_PAUSE_MS = 300000;
-
-/**
- * @param {number} ms Epoch milliseconds.
- * @returns {string} Local hour and minute.
- */
-export function formatClock(ms) {
-  return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-}
 
 const failure = (error) => ({ kind: error?.kind ?? 'unknown', message: error?.message ?? String(error) });
 
