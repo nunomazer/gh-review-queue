@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCliArgs, main, UsageError } from '../src/cli.js';
+import { parseCliArgs, main, UsageError, USAGE } from '../src/cli.js';
 
 test('parseCliArgs defaults', () =>
-  assert.deepEqual(parseCliArgs(['--org', 'acme']), { org: 'acme', port: 7357, open: true, help: false }));
+  assert.deepEqual(parseCliArgs(['--org', 'acme']), { org: 'acme', port: 7357, open: true, help: false, terminal: null }));
 
 test('parseCliArgs port and --no-open', () =>
-  assert.deepEqual(parseCliArgs(['--org', 'acme', '--port', '8000', '--no-open']), { org: 'acme', port: 8000, open: false, help: false }));
+  assert.deepEqual(parseCliArgs(['--org', 'acme', '--port', '8000', '--no-open']), { org: 'acme', port: 8000, open: false, help: false, terminal: null }));
 
 test('parseCliArgs requires --org', () => assert.throws(() => parseCliArgs([]), UsageError));
 
@@ -29,15 +29,21 @@ const harness = (overrides = {}) => {
   const out = [];
   const err = [];
   const opened = [];
+  const terminalCalls = [];
   const deps = {
     client: { validateOrg: async () => {} },
     listen: async () => ({}),
     openUrl: (url) => opened.push(url),
     out: (line) => out.push(line),
     err: (line) => err.push(line),
+    isTTY: true,
+    runTerminal: async (org, options) => {
+      terminalCalls.push({ org, options });
+      return 0;
+    },
     ...overrides,
   };
-  return { deps, out, err, opened };
+  return { deps, out, err, opened, terminalCalls };
 };
 
 test('main reports an unknown org', async () => {
@@ -74,8 +80,123 @@ test('main with --no-open does not open the browser', async () => {
 test('main prints usage for --help and for bad arguments', async () => {
   const ok = harness();
   assert.equal(await main(['--help'], ok.deps), 0);
-  assert.equal(ok.out[0], 'Usage: gh review-queue --org <org> [--port <n>] [--no-open]');
+  assert.equal(ok.out[0], USAGE);
   const bad = harness();
   assert.equal(await main([], bad.deps), 1);
-  assert.equal(bad.err.at(-1), 'Usage: gh review-queue --org <org> [--port <n>] [--no-open]');
+  assert.equal(bad.err.at(-1), USAGE);
+});
+
+test('--help prints both usage lines', async () => {
+  const h = harness();
+  await main(['--help'], h.deps);
+  const lines = h.out[0].split('\n');
+  assert.equal(lines[0], 'Usage: gh review-queue --org <org> [--port <n>] [--no-open]');
+  assert.equal(lines[1], '       gh review-queue --org <org> --terminal [--myqueue | --reviewer <login|team:slug> | --no-reviewer] [--author <login>] [--repo <name>] [--sort oldest|newest|repo] [--list] [--interval <min>] [--notify]');
+  assert.equal(lines.length, 2);
+});
+
+const T = ['--org', 'acme', '--terminal'];
+const messageOf = (argv) => {
+  try {
+    parseCliArgs(argv);
+  } catch (error) {
+    assert.ok(error instanceof UsageError);
+    return error.message;
+  }
+  return null;
+};
+
+test('parseCliArgs --terminal defaults', () =>
+  assert.deepEqual(parseCliArgs(T).terminal, {
+    reviewer: '__all__', myqueue: false, author: '__all__', repo: '__all__', sort: 'oldest', group: true, intervalMin: 5, notify: false,
+  }));
+
+test('parseCliArgs maps terminal flags to prefs values', () => {
+  const t = (...flags) => parseCliArgs([...T, ...flags]).terminal;
+  assert.equal(t('--reviewer', 'sam').reviewer, 'sam');
+  assert.equal(t('--reviewer', 'team:core').reviewer, 'team:core');
+  assert.equal(t('--no-reviewer').reviewer, '__none__');
+  assert.equal(t('--myqueue').myqueue, true);
+  assert.equal(t('--myqueue').reviewer, '__all__');
+  assert.equal(t('--list').group, false);
+  assert.equal(t('--interval', '15').intervalMin, 15);
+  assert.equal(t('--sort', 'repo').sort, 'repo');
+  assert.equal(t('--notify').notify, true);
+  assert.equal(t('--author', 'sam').author, 'sam');
+  assert.equal(t('--repo', 'web-app').repo, 'web-app');
+});
+
+test('parseCliArgs rejects conflicting reviewer flags', () => {
+  const expected = 'Use only one of --myqueue, --reviewer and --no-reviewer.';
+  for (const flags of [
+    ['--myqueue', '--reviewer', 'sam'],
+    ['--myqueue', '--no-reviewer'],
+    ['--reviewer', 'sam', '--no-reviewer'],
+    ['--myqueue', '--reviewer', 'sam', '--no-reviewer'],
+  ]) {
+    assert.equal(messageOf([...T, ...flags]), expected);
+  }
+});
+
+test('parseCliArgs rejects terminal flags without --terminal', () => {
+  assert.equal(messageOf(['--org', 'acme', '--list']), '--list needs --terminal.');
+  assert.equal(messageOf(['--org', 'acme', '--notify', '--interval', '5']), '--interval needs --terminal.');
+});
+
+test('parseCliArgs rejects --port and --no-open with --terminal', () => {
+  const expected = '--port and --no-open do not apply to --terminal.';
+  assert.equal(messageOf([...T, '--port', '8000']), expected);
+  assert.equal(messageOf([...T, '--no-open']), expected);
+});
+
+test('parseCliArgs rejects invalid terminal values', () => {
+  const cases = [
+    [['--reviewer', 'a b'], '--reviewer must be a login or team:<slug>.'],
+    [['--reviewer', 'team:'], '--reviewer must be a login or team:<slug>.'],
+    [['--author', 'x y'], '--author must be a GitHub login.'],
+    [['--repo', '../x'], '--repo must be a repository name.'],
+    [['--sort', 'x'], '--sort must be oldest, newest or repo.'],
+    [['--interval', '3'], '--interval must be one of 1, 2, 5, 10, 15, 30.'],
+  ];
+  for (const [flags, expected] of cases) {
+    assert.equal(messageOf([...T, ...flags]), expected);
+  }
+});
+
+test('main runs the terminal mode and returns its exit code', async () => {
+  const h = harness({ listen: async () => assert.fail('listen'), openUrl: () => assert.fail('openUrl') });
+  assert.equal(await main([...T, '--list'], h.deps), 0);
+  assert.equal(h.terminalCalls.length, 1);
+  assert.equal(h.terminalCalls[0].org, 'acme');
+  assert.equal(h.terminalCalls[0].options.group, false);
+  assert.deepEqual(h.out, []);
+  const failing = harness({ runTerminal: async () => 3 });
+  assert.equal(await main(T, failing.deps), 3);
+});
+
+test('main refuses --terminal without a terminal', async () => {
+  let validated = false;
+  const h = harness({ isTTY: false, client: { validateOrg: async () => { validated = true; } } });
+  assert.equal(await main(T, h.deps), 1);
+  assert.equal(h.err[0], '--terminal needs an interactive terminal.');
+  assert.equal(validated, false);
+  assert.equal(h.terminalCalls.length, 0);
+});
+
+test('main starts the terminal mode when GitHub is unreachable', async () => {
+  const h = harness({ client: { validateOrg: async () => { throw { kind: 'transient', message: 'offline' }; } } });
+  assert.equal(await main(T, h.deps), 0);
+  assert.equal(h.terminalCalls.length, 1);
+});
+
+test('main stops the terminal mode on auth and unknown org', async () => {
+  for (const [kind, message] of [
+    ['auth', 'GitHub CLI is not authenticated. Run "gh auth login" first.'],
+    ['not_found', 'Organization "acme" not found or not visible to your GitHub account.'],
+  ]) {
+    const h = harness({ client: { validateOrg: async () => { throw { kind, message: 'x' }; } } });
+    assert.equal(await main(T, h.deps), 1);
+    assert.equal(h.err[0], message);
+    assert.equal(h.terminalCalls.length, 0);
+  }
 });

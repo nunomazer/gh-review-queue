@@ -2,16 +2,74 @@ import * as util from 'node:util';
 import { spawn } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { DEFAULT_INTERVAL_MIN, INTERVAL_OPTIONS_MIN } from '../public/lib/prefs.js';
 
 export const DEFAULT_PORT = 7357;
-export const USAGE = 'Usage: gh review-queue --org <org> [--port <n>] [--no-open]';
+export const USAGE = [
+  'Usage: gh review-queue --org <org> [--port <n>] [--no-open]',
+  '       gh review-queue --org <org> --terminal [--myqueue | --reviewer <login|team:slug> | --no-reviewer] [--author <login>] [--repo <name>] [--sort oldest|newest|repo] [--list] [--interval <min>] [--notify]',
+].join('\n');
 const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+const REVIEWER_TEAM = /^team:[A-Za-z0-9._-]+$/;
+const REPO_NAME = /^[A-Za-z0-9._-]{1,100}$/;
+const SORT_VALUES = ['oldest', 'newest', 'repo'];
+const TERMINAL_ONLY_FLAGS = ['myqueue', 'reviewer', 'no-reviewer', 'author', 'repo', 'sort', 'list', 'interval', 'notify'];
 
 export class UsageError extends Error {}
 
 /**
+ * @typedef {{reviewer: string, myqueue: boolean, author: string, repo: string, sort: 'oldest'|'newest'|'repo', group: boolean, intervalMin: number, notify: boolean}} TerminalOptions
+ */
+
+/**
+ * @param {Record<string, string|boolean|undefined>} values
+ * @returns {TerminalOptions}
+ */
+function parseTerminalOptions(values) {
+  const reviewerFlags = ['myqueue', 'reviewer', 'no-reviewer'].filter((flag) => values[flag] !== undefined);
+  if (reviewerFlags.length > 1) {
+    throw new UsageError('Use only one of --myqueue, --reviewer and --no-reviewer.');
+  }
+  if (values.reviewer !== undefined && !GITHUB_LOGIN.test(values.reviewer) && !REVIEWER_TEAM.test(values.reviewer)) {
+    throw new UsageError('--reviewer must be a login or team:<slug>.');
+  }
+  if (values.author !== undefined && !GITHUB_LOGIN.test(values.author)) {
+    throw new UsageError('--author must be a GitHub login.');
+  }
+  if (values.repo !== undefined && !REPO_NAME.test(values.repo)) {
+    throw new UsageError('--repo must be a repository name.');
+  }
+  if (values.sort !== undefined && !SORT_VALUES.includes(values.sort)) {
+    throw new UsageError('--sort must be oldest, newest or repo.');
+  }
+  let intervalMin = DEFAULT_INTERVAL_MIN;
+  if (values.interval !== undefined) {
+    intervalMin = Number(values.interval);
+    if (!INTERVAL_OPTIONS_MIN.includes(intervalMin)) {
+      throw new UsageError(`--interval must be one of ${INTERVAL_OPTIONS_MIN.join(', ')}.`);
+    }
+  }
+  let reviewer = '__all__';
+  if (values['no-reviewer'] !== undefined) {
+    reviewer = '__none__';
+  } else if (values.reviewer !== undefined) {
+    reviewer = values.reviewer;
+  }
+  return {
+    reviewer,
+    myqueue: values.myqueue === true,
+    author: values.author ?? '__all__',
+    repo: values.repo ?? '__all__',
+    sort: values.sort ?? 'oldest',
+    group: values.list !== true,
+    intervalMin,
+    notify: values.notify === true,
+  };
+}
+
+/**
  * @param {string[]} argv
- * @returns {{org: string, port: number, open: boolean, help: boolean}}
+ * @returns {{org: string, port: number, open: boolean, help: boolean, terminal: TerminalOptions|null}}
  */
 export function parseCliArgs(argv) {
   let values;
@@ -23,6 +81,16 @@ export function parseCliArgs(argv) {
         port: { type: 'string' },
         'no-open': { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
+        terminal: { type: 'boolean' },
+        myqueue: { type: 'boolean' },
+        'no-reviewer': { type: 'boolean' },
+        list: { type: 'boolean' },
+        notify: { type: 'boolean' },
+        reviewer: { type: 'string' },
+        author: { type: 'string' },
+        repo: { type: 'string' },
+        sort: { type: 'string' },
+        interval: { type: 'string' },
       },
       strict: true,
     }));
@@ -31,16 +99,27 @@ export function parseCliArgs(argv) {
   }
   const help = values.help === true;
   if (help) {
-    return { org: values.org ?? '', port: DEFAULT_PORT, open: false, help };
+    return { org: values.org ?? '', port: DEFAULT_PORT, open: false, help, terminal: null };
   }
   if (!values.org || !GITHUB_LOGIN.test(values.org)) {
     throw new UsageError('A valid --org is required.');
+  }
+  if (values.terminal !== true) {
+    const stray = TERMINAL_ONLY_FLAGS.find((flag) => values[flag] !== undefined);
+    if (stray) {
+      throw new UsageError(`--${stray} needs --terminal.`);
+    }
+  } else {
+    if (values.port !== undefined || values['no-open'] !== undefined) {
+      throw new UsageError('--port and --no-open do not apply to --terminal.');
+    }
+    return { org: values.org, port: DEFAULT_PORT, open: false, help, terminal: parseTerminalOptions(values) };
   }
   const port = values.port === undefined ? DEFAULT_PORT : Number(values.port);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new UsageError('--port must be an integer between 1 and 65535.');
   }
-  return { org: values.org, port, open: values['no-open'] !== true, help };
+  return { org: values.org, port, open: values['no-open'] !== true, help, terminal: null };
 }
 
 /**
@@ -63,10 +142,10 @@ export function openUrl(url) {
 
 /**
  * @param {string[]} argv
- * @param {{client: {validateOrg(org: string): Promise<void>}, listen: (port: number, org: string) => Promise<unknown>, openUrl: (url: string) => void, out: (line: string) => void, err: (line: string) => void}} deps
+ * @param {{client: {validateOrg(org: string): Promise<void>}, listen: (port: number, org: string) => Promise<unknown>, openUrl: (url: string) => void, out: (line: string) => void, err: (line: string) => void, runTerminal?: (org: string, options: TerminalOptions) => Promise<number>, isTTY?: boolean}} deps
  * @returns {Promise<number>} Process exit code.
  */
-export async function main(argv, { client, listen, openUrl: open, out, err }) {
+export async function main(argv, { client, listen, openUrl: open, out, err, runTerminal, isTTY }) {
   let args;
   try {
     args = parseCliArgs(argv);
@@ -83,17 +162,30 @@ export async function main(argv, { client, listen, openUrl: open, out, err }) {
     return 0;
   }
 
+  if (args.terminal && !isTTY) {
+    err('--terminal needs an interactive terminal.');
+    return 1;
+  }
+
   try {
     await client.validateOrg(args.org);
   } catch (error) {
     if (error?.kind === 'not_found') {
       err(`Organization "${args.org}" not found or not visible to your GitHub account.`);
-    } else if (error?.kind === 'auth') {
-      err('GitHub CLI is not authenticated. Run "gh auth login" first.');
-    } else {
-      err(`GitHub CLI failed: ${error?.message ?? error}`);
+      return 1;
     }
-    return 1;
+    if (error?.kind === 'auth') {
+      err('GitHub CLI is not authenticated. Run "gh auth login" first.');
+      return 1;
+    }
+    if (!args.terminal) {
+      err(`GitHub CLI failed: ${error?.message ?? error}`);
+      return 1;
+    }
+  }
+
+  if (args.terminal) {
+    return await runTerminal(args.org, args.terminal);
   }
 
   try {
