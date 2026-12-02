@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { problemText, formatShortAge, formatClock } from '../public/lib/messages.js';
+import { REASON_LABELS, problemText, formatShortAge, formatClock } from '../public/lib/messages.js';
 
 const context = { org: 'acme', lastSuccessAt: null, refreshKey: 'r' };
 
@@ -19,4 +19,12 @@ test('formatShortAge', () => {
   assert.equal(formatShortAge(40000), '40 s');
   assert.equal(formatShortAge(180000), '3 min');
   assert.equal(formatShortAge(7200000), '2 h');
+});
+
+test('every block reason has a label', () => {
+  for (const reason of ['ci_failing', 'ci_running', 'conflict', 'open_conversations', 'github_blocked', 'merge_unknown']) {
+    assert.equal(typeof REASON_LABELS[reason], 'string');
+    assert.notEqual(REASON_LABELS[reason], '');
+  }
+  assert.equal(REASON_LABELS.open_conversations, 'Open conversations');
 });

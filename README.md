@@ -106,8 +106,8 @@ Approval follows GitHub when the base branch has a required-review rule. Without
 | CI failing | Checks failed or errored |
 | CI running | Checks are pending or expected |
 | Merge conflict | The branch conflicts with its base |
-| Open conversations | The pull request has at least one unresolved review conversation (outdated conversations count; general comments do not) |
-| Blocked by GitHub | Branch protection or rulesets block the merge |
+| Open conversations | The pull request has at least one unresolved review conversation (outdated conversations count; general comments do not). It applies even when the repository does not require resolving conversations, so GitHub's merge button may still be enabled. Only the first 100 conversations of a pull request are read |
+| Blocked by GitHub | Branch protection or rulesets block the merge, including a repository that requires resolving conversations |
 | Mergeability pending | GitHub has not finished computing mergeability |
 
 Filters: reviewer (including teams), author, repository and state (one checkbox for each of the five states, all shown by default). The `Only unreviewed` checkbox shows only pull requests with no approval and no change request; comments do not count. `My queue` selects your own login. Sort by oldest, newest or repository. `View` shows the pull requests grouped by repository or as one list; in the list each card carries its repository name. The refresh interval (1 to 30 minutes, default 5), the view and the filters are remembered by your browser.

@@ -254,7 +254,7 @@ export function createGithubClient({ runGh = defaultRunGh } = {}) {
             const pr = byId.get(node.id);
             pr.mergeState = node.mergeStateStatus ?? null;
             const threads = node.reviewThreads?.nodes;
-            pr.openConversations = threads ? threads.filter((thread) => !thread.isResolved).length : null;
+            pr.openConversations = threads ? threads.filter((thread) => thread?.isResolved === false).length : null;
           }
         }
         stats.cost += data.rateLimit.cost;

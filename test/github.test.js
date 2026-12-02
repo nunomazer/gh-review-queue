@@ -277,5 +277,13 @@ test('a missing pull request or thread list leaves open conversations unknown', 
   const reply = threadsReply({ [noThreads.id]: null });
   const { runGh } = fakeRunGh((args) => (isMerge(args) ? reply(args) : prsPage({ nodes: [absent, noThreads] })));
   const { prs } = await createGithubClient({ runGh }).fetchRepo(REPO);
-  assert.ok(prs.every((pr) => pr.openConversations === null));
+  assert.deepEqual(prs.map((pr) => pr.openConversations), [null, null]);
+});
+
+test('a null review thread entry does not count and does not fail the repository', async () => {
+  const node = approvedNode();
+  const reply = threadsReply({ [node.id]: { nodes: [null, { isResolved: false }, { isResolved: true }] } });
+  const { runGh } = fakeRunGh((args) => (isMerge(args) ? reply(args) : prsPage({ nodes: [node] })));
+  const { prs } = await createGithubClient({ runGh }).fetchRepo(REPO);
+  assert.equal(prs[0].openConversations, 1);
 });
