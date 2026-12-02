@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_INTERVAL_MIN, INTERVAL_OPTIONS_MIN } from '../public/lib/prefs.js';
-import { STATES } from '../public/lib/view.js';
+import { STATE_FLAG_NAMES, STATES } from '../public/lib/view.js';
 
 export const DEFAULT_PORT = 7357;
 export const USAGE = [
@@ -13,7 +13,7 @@ export const USAGE = [
 const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 const REVIEWER_TEAM = /^team:[A-Za-z0-9._-]+$/;
 const REPO_NAME = /^[A-Za-z0-9._-]{1,100}$/;
-const STATE_FLAG_VALUES = { awaiting: 'awaiting_review', 'no-reviewer': 'no_reviewer', changes: 'changes_requested', blocked: 'approved_blocked', ready: 'ready' };
+const STATE_BY_FLAG_NAME = new Map(STATES.map((state) => [STATE_FLAG_NAMES[state], state]));
 const SORT_VALUES = ['oldest', 'newest', 'repo'];
 const TERMINAL_ONLY_FLAGS = ['myqueue', 'reviewer', 'author', 'repo', 'state', 'sort', 'list', 'interval', 'notify'];
 
@@ -28,9 +28,9 @@ export class UsageError extends Error {}
  * @returns {string[]} States in display order.
  */
 function parseStates(value) {
-  const states = value.split(',').map((item) => (Object.hasOwn(STATE_FLAG_VALUES, item.trim()) ? STATE_FLAG_VALUES[item.trim()] : undefined));
+  const states = value.split(',').map((item) => STATE_BY_FLAG_NAME.get(item.trim()));
   if (states.includes(undefined)) {
-    throw new UsageError('--state must be a comma-separated list of awaiting, no-reviewer, changes, blocked, ready.');
+    throw new UsageError(`--state must be a comma-separated list of ${STATES.map((state) => STATE_FLAG_NAMES[state]).join(', ')}.`);
   }
   return STATES.filter((state) => states.includes(state));
 }

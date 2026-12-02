@@ -1,7 +1,7 @@
 import { applyEvent, beginRefresh, initialLiveState, livePrs } from '../../public/lib/live.js';
 import { reconcileDone } from '../../public/lib/notify.js';
 import { derivePrState } from '../../public/lib/state.js';
-import { buildView, STATES } from '../../public/lib/view.js';
+import { buildView, STATE_FLAG_NAMES, STATES } from '../../public/lib/view.js';
 
 /** @typedef {import('../../public/lib/live.js').LiveState} LiveState */
 /** @typedef {import('../../public/lib/view.js').Prefs} Prefs */
@@ -18,9 +18,6 @@ import { buildView, STATES } from '../../public/lib/view.js';
  */
 
 const IDS_NOW = 0;
-const STATE_SUMMARY = {
-  awaiting_review: 'awaiting', no_reviewer: 'no-reviewer', changes_requested: 'changes', approved_blocked: 'blocked', ready: 'ready',
-};
 
 /**
  * @param {TerminalOptions} options
@@ -135,7 +132,7 @@ export function filterSummary(session) {
     summary.push(`repo: ${options.repo}`);
   }
   if (options.states.length < STATES.length) {
-    summary.push(`state: ${options.states.map((state) => STATE_SUMMARY[state]).join(', ')}`);
+    summary.push(`state: ${options.states.map((state) => STATE_FLAG_NAMES[state]).join(', ')}`);
   }
   return summary;
 }

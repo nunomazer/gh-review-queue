@@ -44,6 +44,11 @@
 
 export const STATES = ['awaiting_review', 'no_reviewer', 'changes_requested', 'approved_blocked', 'ready'];
 
+/** Value of the terminal --state flag for each state. */
+export const STATE_FLAG_NAMES = Object.freeze({
+  awaiting_review: 'awaiting', no_reviewer: 'no-reviewer', changes_requested: 'changes', approved_blocked: 'blocked', ready: 'ready',
+});
+
 const HOUR_MS = 3600e3;
 const DAY_MS = 24 * HOUR_MS;
 const byText = (a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' });
