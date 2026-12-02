@@ -213,6 +213,8 @@ async function run() {
   const { createServer } = await import('./server.js');
   const { createRefreshHub } = await import('./hub.js');
   const { runRefresh } = await import('./refresh.js');
+  const { runTerminal } = await import('./tui/app.js');
+  const { createDesktopNotifier } = await import('./tui/desktop-notify.js');
   const client = createGithubClient();
   const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
   const listen = (port, org) => new Promise((resolve, reject) => {
@@ -221,12 +223,31 @@ async function run() {
     server.once('error', reject);
     server.listen(port, '127.0.0.1', () => resolve(server));
   });
+  const startTerminal = (org, options) => runTerminal({
+    hub: createRefreshHub({ client, org, runRefresh, log: () => {} }),
+    org,
+    options,
+    stdin: process.stdin,
+    stdout: process.stdout,
+    openUrl,
+    notifier: createDesktopNotifier({ platform: process.platform, spawn, bell: () => process.stdout.write('\x07') }),
+    color: !process.env.NO_COLOR,
+    signals: process,
+    timers: globalThis,
+    now: Date.now,
+    onScreen: (screen) => process.on('exit', () => screen.leave()),
+  }).then((code) => process.exit(code), (error) => {
+    console.error(error?.stack ?? error);
+    process.exit(1);
+  });
   const code = await main(process.argv.slice(2), {
     client,
     listen,
     openUrl,
     out: (line) => console.log(line),
     err: (line) => console.error(line),
+    runTerminal: startTerminal,
+    isTTY: Boolean(process.stdin.isTTY && process.stdout.isTTY),
   });
   if (code !== 0) {
     process.exit(code);
