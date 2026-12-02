@@ -15,7 +15,7 @@ const throwingStorage = () => ({
 test('constants', () => {
   assert.deepEqual(INTERVAL_OPTIONS_MIN, [1, 2, 5, 10, 15, 30]);
   assert.equal(DEFAULT_INTERVAL_MIN, 5);
-  assert.deepEqual(DEFAULT_PREFS, { intervalMin: 5, reviewer: '__all__', author: '__all__', repo: '__all__', sort: 'oldest', group: true, seen: [] });
+  assert.deepEqual(DEFAULT_PREFS, { intervalMin: 5, reviewer: '__all__', author: '__all__', repo: '__all__', sort: 'oldest', group: true, seen: [], states: ['awaiting_review', 'no_reviewer', 'changes_requested', 'approved_blocked', 'ready'] });
 });
 
 test('empty storage gives defaults', () => assert.deepEqual(loadPrefs(memStorage()), DEFAULT_PREFS));
@@ -28,9 +28,29 @@ test('invalid fields fall back one by one', () => {
 
 test('prefs round-trip', () => {
   const storage = memStorage();
-  const prefs = { intervalMin: 15, reviewer: 'team:core', author: 'sam', repo: 'repo-a', sort: 'repo', group: false, seen: ['PR_1'] };
+  const prefs = { intervalMin: 15, reviewer: 'team:core', author: 'sam', repo: 'repo-a', sort: 'repo', group: false, seen: ['PR_1'], states: ['no_reviewer'] };
   assert.equal(savePrefs(storage, prefs), true);
   assert.deepEqual(loadPrefs(storage), prefs);
+});
+
+test('stored prefs without states show every state', () => {
+  assert.deepEqual(loadPrefs(memStorage({ [KEY]: JSON.stringify({ sort: 'repo' }) })).states, DEFAULT_PREFS.states);
+});
+
+test('a stored (no reviewer) becomes the No reviewer state filter', () => {
+  const loaded = loadPrefs(memStorage({ [KEY]: JSON.stringify({ reviewer: '__none__' }) }));
+  assert.equal(loaded.reviewer, '__all__');
+  assert.deepEqual(loaded.states, ['no_reviewer']);
+  const withStates = loadPrefs(memStorage({ [KEY]: JSON.stringify({ reviewer: '__none__', states: ['ready'] }) }));
+  assert.equal(withStates.reviewer, '__all__');
+  assert.deepEqual(withStates.states, ['no_reviewer']);
+});
+
+test('stored states keep only known values in display order', () => {
+  const states = (value) => loadPrefs(memStorage({ [KEY]: JSON.stringify({ states: value }) })).states;
+  assert.deepEqual(states(['ready', 'x', 'awaiting_review', 7]), ['awaiting_review', 'ready']);
+  assert.deepEqual(states('ready'), DEFAULT_PREFS.states);
+  assert.deepEqual(states([]), []);
 });
 
 test('throwing or missing storage falls back without throwing', () => {

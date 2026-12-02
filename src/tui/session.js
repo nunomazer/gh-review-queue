@@ -51,6 +51,7 @@ export function effectivePrefs(session) {
     repo: options.repo,
     sort: options.sort,
     group: options.group,
+    states: options.states,
     seen: session.seen ?? [],
   };
 }

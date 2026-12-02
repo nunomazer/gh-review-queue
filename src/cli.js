@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_INTERVAL_MIN, INTERVAL_OPTIONS_MIN } from '../public/lib/prefs.js';
+import { STATES } from '../public/lib/view.js';
 
 export const DEFAULT_PORT = 7357;
 export const USAGE = [
@@ -18,7 +19,7 @@ const TERMINAL_ONLY_FLAGS = ['myqueue', 'reviewer', 'no-reviewer', 'author', 're
 export class UsageError extends Error {}
 
 /**
- * @typedef {{reviewer: string, myqueue: boolean, author: string, repo: string, sort: 'oldest'|'newest'|'repo', group: boolean, intervalMin: number, notify: boolean}} TerminalOptions
+ * @typedef {{reviewer: string, myqueue: boolean, author: string, repo: string, sort: 'oldest'|'newest'|'repo', group: boolean, intervalMin: number, notify: boolean, states: string[]}} TerminalOptions
  */
 
 /**
@@ -64,6 +65,7 @@ function parseTerminalOptions(values) {
     group: values.list !== true,
     intervalMin,
     notify: values.notify === true,
+    states: [...STATES],
   };
 }
 

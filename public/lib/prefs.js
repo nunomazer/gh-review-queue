@@ -1,3 +1,5 @@
+import { STATES } from './view.js';
+
 /** @typedef {import('./view.js').Prefs} Prefs */
 
 export const INTERVAL_OPTIONS_MIN = [1, 2, 5, 10, 15, 30];
@@ -14,9 +16,17 @@ export const DEFAULT_PREFS = Object.freeze({
   sort: 'oldest',
   group: true,
   seen: Object.freeze([]),
+  states: Object.freeze([...STATES]),
 });
 
 const isText = (value) => typeof value === 'string' && value.length > 0;
+
+function loadStates(stored) {
+  if (stored.reviewer === '__none__') {
+    return ['no_reviewer'];
+  }
+  return Array.isArray(stored.states) ? STATES.filter((state) => stored.states.includes(state)) : [...STATES];
+}
 
 /**
  * @param {{getItem(key: string): string|null}|null} storage
@@ -33,12 +43,13 @@ export function loadPrefs(storage) {
   }
   return {
     intervalMin: INTERVAL_OPTIONS_MIN.includes(stored.intervalMin) ? stored.intervalMin : DEFAULT_PREFS.intervalMin,
-    reviewer: isText(stored.reviewer) ? stored.reviewer : DEFAULT_PREFS.reviewer,
+    reviewer: isText(stored.reviewer) && stored.reviewer !== '__none__' ? stored.reviewer : DEFAULT_PREFS.reviewer,
     author: isText(stored.author) ? stored.author : DEFAULT_PREFS.author,
     repo: isText(stored.repo) ? stored.repo : DEFAULT_PREFS.repo,
     sort: SORTS.includes(stored.sort) ? stored.sort : DEFAULT_PREFS.sort,
     group: typeof stored.group === 'boolean' ? stored.group : DEFAULT_PREFS.group,
     seen: Array.isArray(stored.seen) ? stored.seen.filter(isText) : [],
+    states: loadStates(stored),
   };
 }
 

@@ -32,6 +32,22 @@ test('reviewer __none__ shows only no_reviewer', () => {
   assert.deepEqual(keys(view), ['repo-a#1']);
 });
 
+test('the state filter keeps only listed states', () => {
+  const states = ['awaiting_review', 'no_reviewer', 'changes_requested', 'approved_blocked', 'ready'];
+  const entries = states.map((state, index) => ({
+    pr: makePr({ id: `S${index}`, key: `repo-a#${index + 1}`, number: index + 1 }),
+    status: { ...derivePrState(makePr()), state },
+  }));
+  const view = buildView(entries, prefs({ states: ['awaiting_review', 'ready'] }), null, NOW);
+  assert.deepEqual(keys(view), ['repo-a#1', 'repo-a#5']);
+});
+
+test('an empty state list hides every pull request', () => {
+  const view = buildView([entry({ id: 'A' }), entry({ id: 'B', key: 'repo-a#2', number: 2 })], prefs({ states: [] }), null, NOW);
+  assert.equal(view.shown, 0);
+  assert.equal(view.total, 2);
+});
+
 test('team filter and team option', () => {
   const entries = [
     entry({ id: 'A', key: 'repo-a#1', pendingReviewers: [{ kind: 'team', name: 'core' }] }),
