@@ -110,6 +110,7 @@ test('parseCliArgs --terminal defaults', () =>
   assert.deepEqual(parseCliArgs(T).terminal, {
     reviewer: '__all__', myqueue: false, author: '__all__', repo: '__all__', sort: 'oldest', group: true, intervalMin: 5, notify: false,
     states: ['awaiting_review', 'no_reviewer', 'changes_requested', 'approved_blocked', 'ready'],
+    unreviewed: false,
   }));
 
 test('parseCliArgs maps terminal flags to prefs values', () => {

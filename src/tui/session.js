@@ -6,7 +6,7 @@ import { buildView, STATE_FLAG_NAMES, STATES } from '../../public/lib/view.js';
 /** @typedef {import('../../public/lib/live.js').LiveState} LiveState */
 /** @typedef {import('../../public/lib/view.js').Prefs} Prefs */
 /** @typedef {import('../../public/lib/view.js').ViewModel} ViewModel */
-/** @typedef {{reviewer: string, myqueue: boolean, author: string, repo: string, sort: 'oldest'|'newest'|'repo', group: boolean, intervalMin: number, notify: boolean, states: string[]}} TerminalOptions */
+/** @typedef {{reviewer: string, myqueue: boolean, author: string, repo: string, sort: 'oldest'|'newest'|'repo', group: boolean, intervalMin: number, notify: boolean, states: string[], unreviewed: boolean}} TerminalOptions */
 
 /**
  * @typedef {object} Session
@@ -52,6 +52,7 @@ export function effectivePrefs(session) {
     sort: options.sort,
     group: options.group,
     states: options.states,
+    unreviewed: options.unreviewed,
     seen: session.seen ?? [],
   };
 }

@@ -13,7 +13,7 @@ const SGR = /\x1b\[[0-9;]*m/g;
 const options = (overrides = {}) => ({
   reviewer: '__all__', myqueue: false, author: '__all__', repo: '__all__',
   sort: 'oldest', group: true, intervalMin: 5, notify: false,
-  states: ['awaiting_review', 'no_reviewer', 'changes_requested', 'approved_blocked', 'ready'], ...overrides,
+  states: ['awaiting_review', 'no_reviewer', 'changes_requested', 'approved_blocked', 'ready'], unreviewed: false, ...overrides,
 });
 const pr = (number, overrides = {}) => makePr({
   id: `PR_${number}`, number, key: `repo-a#${number}`, url: `https://github.com/acme/repo-a/pull/${number}`,

@@ -20,7 +20,7 @@ const TERMINAL_ONLY_FLAGS = ['myqueue', 'reviewer', 'author', 'repo', 'state', '
 export class UsageError extends Error {}
 
 /**
- * @typedef {{reviewer: string, myqueue: boolean, author: string, repo: string, sort: 'oldest'|'newest'|'repo', group: boolean, intervalMin: number, notify: boolean, states: string[]}} TerminalOptions
+ * @typedef {{reviewer: string, myqueue: boolean, author: string, repo: string, sort: 'oldest'|'newest'|'repo', group: boolean, intervalMin: number, notify: boolean, states: string[], unreviewed: boolean}} TerminalOptions
  */
 
 /**
@@ -72,6 +72,7 @@ function parseTerminalOptions(values) {
     intervalMin,
     notify: values.notify === true,
     states: values.state === undefined ? [...STATES] : parseStates(values.state),
+    unreviewed: false,
   };
 }
 

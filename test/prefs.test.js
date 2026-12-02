@@ -15,7 +15,7 @@ const throwingStorage = () => ({
 test('constants', () => {
   assert.deepEqual(INTERVAL_OPTIONS_MIN, [1, 2, 5, 10, 15, 30]);
   assert.equal(DEFAULT_INTERVAL_MIN, 5);
-  assert.deepEqual(DEFAULT_PREFS, { intervalMin: 5, reviewer: '__all__', author: '__all__', repo: '__all__', sort: 'oldest', group: true, seen: [], states: ['awaiting_review', 'no_reviewer', 'changes_requested', 'approved_blocked', 'ready'] });
+  assert.deepEqual(DEFAULT_PREFS, { intervalMin: 5, reviewer: '__all__', author: '__all__', repo: '__all__', sort: 'oldest', group: true, seen: [], states: ['awaiting_review', 'no_reviewer', 'changes_requested', 'approved_blocked', 'ready'], unreviewed: false });
 });
 
 test('empty storage gives defaults', () => assert.deepEqual(loadPrefs(memStorage()), DEFAULT_PREFS));
@@ -28,7 +28,7 @@ test('invalid fields fall back one by one', () => {
 
 test('prefs round-trip', () => {
   const storage = memStorage();
-  const prefs = { intervalMin: 15, reviewer: 'team:core', author: 'sam', repo: 'repo-a', sort: 'repo', group: false, seen: ['PR_1'], states: ['no_reviewer'] };
+  const prefs = { intervalMin: 15, reviewer: 'team:core', author: 'sam', repo: 'repo-a', sort: 'repo', group: false, seen: ['PR_1'], states: ['no_reviewer'], unreviewed: true };
   assert.equal(savePrefs(storage, prefs), true);
   assert.deepEqual(loadPrefs(storage), prefs);
 });
@@ -70,3 +70,7 @@ test('loaded seen list is a fresh copy of strings only', () => {
 });
 
 test('pruneSeen keeps only open ids', () => assert.deepEqual(pruneSeen(['PR_1', 'PR_2'], new Set(['PR_2'])), ['PR_2']));
+
+test('a stored non-boolean unreviewed falls back to false', () => {
+  assert.equal(loadPrefs(memStorage({ [KEY]: JSON.stringify({ unreviewed: 'yes' }) })).unreviewed, false);
+});

@@ -10,6 +10,7 @@
  * @property {'oldest'|'newest'|'repo'} sort
  * @property {boolean} group
  * @property {string[]} states PR states to show, a subset of STATES.
+ * @property {boolean} unreviewed Show only PRs with no approval and no change request.
  * @property {string[]} seen Node ids of PRs marked as seen.
  */
 
@@ -86,6 +87,9 @@ const isDirectlyPending = (pr, login) => login !== null && pr.pendingReviewers.s
 
 function matches({ pr, status }, prefs) {
   if (!prefs.states.includes(status.state)) {
+    return false;
+  }
+  if (prefs.unreviewed && (status.approvedBy.length > 0 || status.changesBy.length > 0)) {
     return false;
   }
   if (prefs.reviewer !== '__all__'

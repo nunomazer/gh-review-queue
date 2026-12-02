@@ -141,3 +141,39 @@ test('row carries display fields', () => {
   assert.equal(row.ci, 'success');
   assert.equal(row.url, 'https://github.com/acme/repo-a/pull/1');
 });
+
+const reviewed = (id, number, reviews) => entry({ id, key: `repo-a#${number}`, number, reviews });
+const T0 = '2026-11-02T00:00:00Z';
+
+test('the unreviewed filter hides pull requests with an approval or a change request', () => {
+  const entries = [
+    reviewed('A', 1, []),
+    reviewed('B', 2, [review('ana', 'APPROVED', T0)]),
+    reviewed('C', 3, [review('ana', 'CHANGES_REQUESTED', T0)]),
+  ];
+  assert.deepEqual(keys(buildView(entries, prefs({ unreviewed: true }), null, NOW)), ['repo-a#1']);
+  assert.deepEqual(keys(buildView(entries, prefs({ unreviewed: false }), null, NOW)), ['repo-a#1', 'repo-a#2', 'repo-a#3']);
+});
+
+test('a dismissed approval makes the pull request unreviewed again', () => {
+  const entries = [reviewed('A', 1, [review('ana', 'APPROVED', T0), review('ana', 'DISMISSED', '2026-11-03T00:00:00Z')])];
+  assert.deepEqual(keys(buildView(entries, prefs({ unreviewed: true }), null, NOW)), ['repo-a#1']);
+});
+
+test('bot and author reviews do not count as reviews', () => {
+  const entries = [reviewed('A', 1, [review('ci[bot]', 'APPROVED', T0, true), review('sam', 'APPROVED', T0)])];
+  assert.deepEqual(keys(buildView(entries, prefs({ unreviewed: true }), null, NOW)), ['repo-a#1']);
+});
+
+test('a comment-only review keeps the pull request unreviewed', () => {
+  const entries = [reviewed('A', 1, [review('ana', 'COMMENTED', T0)])];
+  assert.deepEqual(keys(buildView(entries, prefs({ unreviewed: true }), null, NOW)), ['repo-a#1']);
+});
+
+test('the unreviewed filter combines with the state filter', () => {
+  const entries = [
+    reviewed('A', 1, []),
+    entry({ id: 'B', key: 'repo-a#2', number: 2, pendingReviewers: [user('ana')] }),
+  ];
+  assert.deepEqual(keys(buildView(entries, prefs({ unreviewed: true, states: ['awaiting_review'] }), null, NOW)), ['repo-a#2']);
+});

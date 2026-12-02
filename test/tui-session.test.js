@@ -10,7 +10,7 @@ const NOW = Date.parse('2026-11-10T00:00:00Z');
 const options = (overrides = {}) => ({
   reviewer: '__all__', myqueue: false, author: '__all__', repo: '__all__',
   sort: 'oldest', group: false, intervalMin: 5, notify: false,
-  states: ['awaiting_review', 'no_reviewer', 'changes_requested', 'approved_blocked', 'ready'], ...overrides,
+  states: ['awaiting_review', 'no_reviewer', 'changes_requested', 'approved_blocked', 'ready'], unreviewed: false, ...overrides,
 });
 const forSam = (o = {}) => makePr({ pendingReviewers: [{ kind: 'user', name: 'sam' }], author: 'ana', ...o });
 const viewer = { type: 'viewer', login: 'sam' };
@@ -127,4 +127,9 @@ test('a hidden state neither marks nor notifies', () => {
   const all = applySessionEvent(events([...STATES]), done([forSam(), changes]));
   assert.deepEqual(all.notifyIds, ['PR_2']);
   assert.equal(sessionView(all.session, NOW).newCount, 1);
+});
+
+test('effectivePrefs passes the option unreviewed through', () => {
+  assert.equal(effectivePrefs(createSession(options({ unreviewed: true }))).unreviewed, true);
+  assert.equal(effectivePrefs(createSession(options())).unreviewed, false);
 });

@@ -17,6 +17,7 @@ export const DEFAULT_PREFS = Object.freeze({
   group: true,
   seen: Object.freeze([]),
   states: Object.freeze([...STATES]),
+  unreviewed: false,
 });
 
 const isText = (value) => typeof value === 'string' && value.length > 0;
@@ -50,6 +51,7 @@ export function loadPrefs(storage) {
     group: typeof stored.group === 'boolean' ? stored.group : DEFAULT_PREFS.group,
     seen: Array.isArray(stored.seen) ? stored.seen.filter(isText) : [],
     states: loadStates(stored),
+    unreviewed: typeof stored.unreviewed === 'boolean' ? stored.unreviewed : DEFAULT_PREFS.unreviewed,
   };
 }
 

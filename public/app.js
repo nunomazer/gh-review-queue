@@ -325,6 +325,16 @@ function bindControls() {
     });
   }
   const stateBoxes = new Map();
+  const unreviewedBox = el('input');
+  unreviewedBox.type = 'checkbox';
+  unreviewedBox.checked = prefs.unreviewed;
+  unreviewedBox.addEventListener('change', () => {
+    prefs.unreviewed = unreviewedBox.checked;
+    persist();
+    render();
+  });
+  const separator = el('span', { className: 'state-separator' });
+  separator.setAttribute('aria-hidden', 'true');
   $('f-states').replaceChildren(...STATES.map((state) => {
     const box = el('input');
     box.type = 'checkbox';
@@ -336,7 +346,7 @@ function bindControls() {
     });
     stateBoxes.set(state, box);
     return el('label', { className: 'check' }, [box, document.createTextNode(` ${STATE_LABELS[state]}`)]);
-  }));
+  }), separator, el('label', { className: 'check' }, [unreviewedBox, document.createTextNode(' Only unreviewed')]));
   $('view').addEventListener('change', (event) => {
     prefs.group = event.target.value === 'repo';
     persist();
