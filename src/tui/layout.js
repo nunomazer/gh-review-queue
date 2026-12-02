@@ -6,7 +6,9 @@ export const MIN_HEIGHT = 8;
 
 const SEPARATOR = ' · ';
 const INDENT = '  ';
-const FOOTER = '↑↓ select · Enter/click open · r refresh · q quit';
+const GROUP_INDENT = '  ';
+const RULE = '─';
+const FOOTER = '↑↓ select · Enter/double-click open · r refresh · q quit';
 const SMALL_TEXT = `Terminal too small (${MIN_WIDTH}×${MIN_HEIGHT} minimum).`;
 
 const STATE_STYLES = {
@@ -25,17 +27,19 @@ const CI_STYLES = { success: 'green', failure: 'red', pending: 'yellow' };
 /**
  * @typedef {object} ListLine
  * @property {string} text Styled line, as wide as the list.
- * @property {string|null} id Pull request id, null for group headers.
+ * @property {string|null} id Pull request id, null for group headers and blank lines.
+ * @property {'group'|'pr'|'blank'} kind
  */
 
 /**
  * @param {Row} row
  * @param {boolean} showRepo
+ * @param {string} indent
  * @param {number} width
  * @param {{color: boolean, lineStyle?: Style}} style
  * @returns {string}
  */
-function firstLine(row, showRepo, width, style) {
+function firstLine(row, showRepo, indent, width, style) {
   const prefix = `${showRepo ? `${sanitize(row.repo)} ` : ''}#${row.number} `;
   const title = sanitize(row.title);
   const author = `${sanitize(row.author)}${SEPARATOR}${sanitize(row.ageLabel)}`;
@@ -45,13 +49,13 @@ function firstLine(row, showRepo, width, style) {
     ...(ci ? [{ text: SEPARATOR }, { text: ci, style: CI_STYLES[row.ci] }] : []),
   ];
   const rightWidth = right.reduce((sum, segment) => sum + displayWidth(segment.text), 0);
-  const titleRoom = width - displayWidth(prefix) - rightWidth - 1;
-  const left = [{ text: prefix, style: 'dim' }];
+  const titleRoom = width - indent.length - displayWidth(prefix) - rightWidth - 1;
+  const left = [{ text: indent }, { text: prefix, style: 'dim' }];
   if (titleRoom < 1) {
     return styled([...left, { text: title }, { text: ' ' }, ...right], width, style);
   }
   const shownTitle = truncate(title, titleRoom);
-  const gap = width - displayWidth(prefix) - displayWidth(shownTitle) - rightWidth;
+  const gap = width - indent.length - displayWidth(prefix) - displayWidth(shownTitle) - rightWidth;
   return styled([...left, { text: shownTitle, style: 'bold' }, { text: ' '.repeat(gap) }, ...right], width, style);
 }
 
@@ -81,19 +85,20 @@ function secondLineText(row) {
 
 /**
  * @param {Row} row
+ * @param {string} indent
  * @param {number} width
  * @param {{color: boolean, lineStyle?: Style}} style
  * @returns {string}
  */
-function secondLine(row, width, style) {
+function secondLine(row, indent, width, style) {
   const { state, details } = secondLineText(row);
   const tag = row.isNew ? 'new' : '';
   const reserved = tag ? tag.length + 1 : 0;
-  const text = truncate(`${INDENT}${state}${details}`, width - reserved);
-  const stateEnd = INDENT.length + state.length;
+  const text = truncate(`${indent}${state}${details}`, width - reserved);
+  const stateEnd = indent.length + state.length;
   const segments = [
-    { text: text.slice(0, INDENT.length) },
-    { text: text.slice(INDENT.length, stateEnd), style: STATE_STYLES[row.state] },
+    { text: text.slice(0, indent.length) },
+    { text: text.slice(indent.length, stateEnd), style: STATE_STYLES[row.state] },
     { text: text.slice(stateEnd), style: 'dim' },
   ];
   if (tag) {
@@ -104,8 +109,32 @@ function secondLine(row, width, style) {
 }
 
 /**
- * Turns the view into screen lines: a header per repository when grouped and
- * two lines per pull request, both carrying the pull request id.
+ * Group header as a rule carrying the repository name and the pull request
+ * count; the rule is left out when the label itself does not fit.
+ * @param {string} repo
+ * @param {number} count
+ * @param {number} width
+ * @param {boolean} color
+ * @returns {string}
+ */
+function groupLine(repo, count, width, color) {
+  const name = `${sanitize(repo)} (${count})`;
+  const rule = Math.max(0, width - displayWidth(name) - 4);
+  return styled(
+    [
+      { text: `${RULE}${RULE} `, style: 'dim' },
+      { text: name, style: 'bold' },
+      { text: ` ${RULE.repeat(rule)}`, style: 'dim' },
+    ],
+    width,
+    { color },
+  );
+}
+
+/**
+ * Turns the view into screen lines: a labeled rule per repository when
+ * grouped, two lines per pull request (both carrying its id) and a blank line
+ * between consecutive pull requests.
  * @param {ViewModel} view
  * @param {{width: number, color: boolean, selectedId: string|null}} options
  * @returns {ListLine[]}
@@ -113,17 +142,20 @@ function secondLine(row, width, style) {
 export function listLines(view, { width, color, selectedId }) {
   const lines = [];
   for (const group of view.groups) {
-    if (group.repo !== null) {
-      lines.push({
-        text: styled([{ text: `${group.repo} (${group.rows.length})`, style: 'bold' }], width, { color }),
-        id: null,
-      });
+    const grouped = group.repo !== null;
+    if (grouped) {
+      lines.push({ text: groupLine(group.repo, group.rows.length, width, color), id: null, kind: 'group' });
     }
-    for (const row of group.rows) {
+    group.rows.forEach((row, index) => {
+      if (index > 0) {
+        lines.push({ text: styled([], width, { color }), id: null, kind: 'blank' });
+      }
       const style = { color, ...(row.id === selectedId ? { lineStyle: 'reverse' } : {}) };
-      lines.push({ text: firstLine(row, group.repo === null, width, style), id: row.id });
-      lines.push({ text: secondLine(row, width, style), id: row.id });
-    }
+      const firstIndent = grouped ? GROUP_INDENT : '';
+      const secondIndent = grouped ? GROUP_INDENT + INDENT : INDENT;
+      lines.push({ text: firstLine(row, !grouped, firstIndent, width, style), id: row.id, kind: 'pr' });
+      lines.push({ text: secondLine(row, secondIndent, width, style), id: row.id, kind: 'pr' });
+    });
   }
   return lines;
 }
@@ -157,7 +189,10 @@ export function renderScreen({ width, height, color, header, progress, notice, l
     lines[0] = styled([{ text: SMALL_TEXT }], width, { color });
     return { lines, hitIds: Array.from({ length: height }, () => null), listHeight: 0 };
   }
-  const lines = [styled([{ text: headerText(header, width), style: 'bold' }], width, { color })];
+  const lines = [
+    styled([{ text: headerText(header, width), style: 'bold' }], width, { color }),
+    styled([{ text: RULE.repeat(width), style: 'dim' }], width, { color }),
+  ];
   if (progress) {
     lines.push(styled([{ text: `⟳ ${progress}`, style: 'cyan' }], width, { color }));
   }
@@ -245,7 +280,7 @@ export function scrollToShow(list, selectedId, scrollTop, listHeight) {
   }
   const last = list.findLastIndex((line) => line.id === selectedId);
   if (first < scrollTop) {
-    const showHeader = first > 0 && list[first - 1].id === null && last - first + 2 <= listHeight;
+    const showHeader = first > 0 && list[first - 1].kind === 'group' && last - first + 2 <= listHeight;
     return showHeader ? first - 1 : first;
   }
   if (last >= scrollTop + listHeight) {

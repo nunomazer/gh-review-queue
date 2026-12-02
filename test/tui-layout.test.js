@@ -80,7 +80,7 @@ test('two lines per pull request with state, people and tags', () => {
   const lines = listLines(view([row()]), opts);
   assert.equal(lines.length, 3);
   assert.deepEqual(lines.map((l) => l.id), [null, 'id-412', 'id-412']);
-  assert.equal(strip(lines[0].text).trim(), 'api (1)');
+  assert.ok(strip(lines[0].text).startsWith('── api (1) '));
   const first = strip(lines[1].text).trim();
   assert.ok(first.startsWith('#412 Adjust HTTP client timeout'));
   assert.ok(first.endsWith('ana · 3 d · CI ✓'));
@@ -103,6 +103,51 @@ test('list mode puts the repository first and has no group headers', () => {
   const lines = listLines(view([row()], false), opts);
   assert.equal(lines.length, 2);
   assert.ok(strip(lines[0].text).startsWith('api #412 Adjust HTTP client timeout'));
+});
+
+test('group header is a labeled rule as wide as the list', () => {
+  const rows = [row({ repo: 'api-gateway' }), row({ id: 'b', repo: 'api-gateway' })];
+  const [line] = listLines(view(rows), { ...opts, width: 60 });
+  const plain = strip(line.text);
+  assert.ok(plain.startsWith('── api-gateway (2) '), plain);
+  assert.ok(plain.endsWith('─'));
+  assert.equal(displayWidth(plain), 60);
+  assert.equal(line.kind, 'group');
+  assert.equal(line.id, null);
+});
+
+test('pull requests are indented under the group and separated by a blank line', () => {
+  const groups = [
+    { repo: 'a', rows: [row({ id: 'a1', repo: 'a' }), row({ id: 'a2', repo: 'a' })] },
+    { repo: 'b', rows: [row({ id: 'b1', repo: 'b' })] },
+  ];
+  const lines = listLines({ ...view([]), groups }, opts);
+  assert.deepEqual(lines.map((l) => l.kind), ['group', 'pr', 'pr', 'blank', 'pr', 'pr', 'group', 'pr', 'pr']);
+  assert.deepEqual(lines.map((l) => l.id), [null, 'a1', 'a1', null, 'a2', 'a2', null, 'b1', 'b1']);
+  assert.ok(strip(lines[1].text).startsWith('  #'));
+  assert.ok(strip(lines[2].text).startsWith('    Awaiting review'));
+});
+
+test('list mode separates pull requests with blank lines and keeps them unindented', () => {
+  const lines = listLines(view([row({ id: 'a' }), row({ id: 'b' })], false), opts);
+  assert.deepEqual(lines.map((l) => l.kind), ['pr', 'pr', 'blank', 'pr', 'pr']);
+  assert.ok(strip(lines[0].text).startsWith('api #'));
+  assert.ok(strip(lines[1].text).startsWith('  Awaiting review'));
+});
+
+test('the blank line is not part of the selection', () => {
+  const lines = listLines(view([row({ id: 'a' }), row({ id: 'b' })]), { ...opts, color: true, selectedId: 'a' });
+  assert.equal(lines[3].kind, 'blank');
+  assert.ok(!lines[3].text.includes('\x1b[7m'));
+  assert.ok(lines[1].text.includes('\x1b[7m'));
+  assert.ok(lines[2].text.includes('\x1b[7m'));
+});
+
+test('a long repository name cuts the group label within the width', () => {
+  const [line] = listLines(view([row({ repo: 'r'.repeat(70) })]), { ...opts, width: 50 });
+  const plain = strip(line.text);
+  assert.ok(displayWidth(plain) <= 50);
+  assert.ok(plain.endsWith('…'));
 });
 
 test('every line fits the terminal width', () => {
@@ -174,34 +219,55 @@ test('escape sequences in titles and notices never reach the screen', () => {
 
 test('renderScreen fills exactly the terminal height', () => {
   const list = listLines(view([row()]), opts);
-  const footer = '↑↓ select · Enter/click open · r refresh · q quit';
+  const footer = '↑↓ select · Enter/double-click open · r refresh · q quit';
   const plain = screen({ list });
   assert.equal(plain.lines.length, 24);
   assert.equal(plain.hitIds.length, 24);
-  assert.equal(plain.listHeight, 22);
+  assert.equal(plain.listHeight, 21);
   assert.equal(
     strip(plain.lines[0]),
     'Review queue · acme · reviewer: sam · every 5 min · updated 40 s ago · 1 new',
   );
   assert.equal(strip(plain.lines[23]), footer);
-  assert.deepEqual(plain.hitIds.slice(0, 5), [null, null, 'id-412', 'id-412', null]);
+  assert.deepEqual(plain.hitIds.slice(0, 6), [null, null, null, 'id-412', 'id-412', null]);
   assert.equal(plain.hitIds[23], null);
-  assert.equal(strip(plain.lines[4]), '');
+  assert.equal(strip(plain.lines[5]), '');
 
   const full = screen({ list, progress: 'Loading 3 repositories', notice: 'Careful' });
   assert.equal(full.lines.length, 24);
-  assert.equal(full.listHeight, 20);
-  assert.ok(strip(full.lines[1]).includes('⟳ Loading 3 repositories'));
-  assert.ok(strip(full.lines[2]).includes('Careful'));
-  assert.deepEqual(full.hitIds.slice(2, 6), [null, null, 'id-412', 'id-412']);
+  assert.equal(full.listHeight, 19);
+  assert.ok(strip(full.lines[2]).includes('⟳ Loading 3 repositories'));
+  assert.ok(strip(full.lines[3]).includes('Careful'));
+  assert.deepEqual(full.hitIds.slice(3, 7), [null, null, 'id-412', 'id-412']);
   assert.equal(strip(full.lines[23]), footer);
 
   const bare = screen({ list, header: { ...header, updatedText: null, newCount: 0 } });
   assert.equal(strip(bare.lines[0]), 'Review queue · acme · reviewer: sam · every 5 min');
 
   const scrolled = screen({ list, scrollTop: 2 });
-  assert.equal(scrolled.hitIds[1], 'id-412');
-  assert.equal(scrolled.hitIds[2], null);
+  assert.equal(scrolled.hitIds[2], 'id-412');
+  assert.equal(scrolled.hitIds[3], null);
+});
+
+test('renderScreen draws a rule under the header', () => {
+  const list = listLines(view([row()]), opts);
+  const plain = screen({ list });
+  assert.equal(strip(plain.lines[1]), '─'.repeat(80));
+  assert.equal(plain.hitIds[1], null);
+  assert.equal(plain.listHeight, 21);
+
+  const full = screen({ list, progress: 'Loading', notice: 'Careful' });
+  assert.equal(strip(full.lines[1]), '─'.repeat(80));
+  assert.ok(strip(full.lines[2]).includes('⟳ Loading'));
+  assert.ok(strip(full.lines[3]).includes('Careful'));
+  assert.equal(full.listHeight, 19);
+});
+
+test('the footer is cut with an ellipsis below 55 columns', () => {
+  assert.equal(strip(screen().lines[23]), '↑↓ select · Enter/double-click open · r refresh · q quit');
+  const narrow = strip(screen({ width: 50 }).lines[23]);
+  assert.equal(displayWidth(narrow), 50);
+  assert.ok(narrow.endsWith('…'));
 });
 
 test('a cut header keeps the update time and the new count at its right end', () => {
@@ -235,8 +301,8 @@ test('renderScreen shows the empty text', () => {
   for (const list of [null, []]) {
     const out = screen({ list });
     assert.equal(out.lines.length, 24);
-    assert.equal(strip(out.lines[1]), 'No open pull requests match these filters.');
-    assert.equal(out.lines[2], '');
+    assert.equal(strip(out.lines[2]), 'No open pull requests match these filters.');
+    assert.equal(out.lines[3], '');
     assert.ok(out.hitIds.every((id) => id === null));
   }
 });
@@ -265,8 +331,10 @@ test('keepSelection follows the pull request or takes its position when it is go
   assert.equal(keepSelection(['a'], ['x'], 'gone'), 'x');
 });
 
+const pullRequestLine = (id) => ({ text: '', id, kind: id === null ? 'group' : 'pr' });
+
 test('scrollToShow keeps both lines of the selection visible', () => {
-  const list = [null, 'a', 'a', 'b', 'b', 'c', 'c'].map((id) => ({ text: '', id }));
+  const list = [null, 'a', 'a', 'b', 'b', 'c', 'c'].map(pullRequestLine);
   assert.equal(scrollToShow(list, 'a', 0, 4), 0);
   assert.equal(scrollToShow(list, 'c', 0, 4), 3);
   assert.equal(scrollToShow(list, 'b', 3, 4), 3);
@@ -276,10 +344,17 @@ test('scrollToShow keeps both lines of the selection visible', () => {
 });
 
 test('scrollToShow shows the group header when scrolling up to the first pull request of a group', () => {
-  const list = [null, 'a', 'a', null, 'b', 'b', 'c', 'c'].map((id) => ({ text: '', id }));
+  const list = [null, 'a', 'a', null, 'b', 'b', 'c', 'c'].map(pullRequestLine);
   assert.equal(scrollToShow(list, 'b', 6, 4), 3);
   assert.equal(scrollToShow(list, 'c', 7, 4), 6);
   assert.equal(scrollToShow(list, 'b', 6, 2), 4);
+});
+
+test('scrollToShow does not treat a blank line as a group label', () => {
+  const kinds = ['group', 'pr', 'pr', 'blank', 'pr', 'pr'];
+  const ids = [null, 'a', 'a', null, 'b', 'b'];
+  const list = kinds.map((kind, index) => ({ text: '', id: ids[index], kind }));
+  assert.equal(scrollToShow(list, 'b', 5, 4), 4);
 });
 
 test('clampScroll after the list shrinks or the terminal resizes', () => {

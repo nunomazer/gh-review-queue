@@ -251,14 +251,14 @@ test('enter opens the selected pull request; arrows move the selection', async (
   app.input(key.up);
   assert.equal(app.selectedNumber(), 2);
   app.input(key.pageDown);
-  assert.equal(app.selectedNumber(), 16);
+  assert.equal(app.selectedNumber(), 15);
   app.input(key.end);
   assert.equal(app.selectedNumber(), 20);
   assert.equal(app.rowOf('#20 '), 27);
   app.input(key.home);
   assert.equal(app.selectedNumber(), 1);
-  assert.equal(app.lines()[1], 'repo-a (20)');
-  assert.equal(app.rowOf('#1 '), 2);
+  assert.ok(app.lines()[2].startsWith('── repo-a (20) ───'));
+  assert.equal(app.rowOf('#1 '), 3);
   app.input('x', 'Q', key.enter);
   assert.deepEqual(app.opened, ['https://github.com/acme/repo-a/pull/2', 'https://github.com/acme/repo-a/pull/1']);
   app.input('q');
@@ -268,18 +268,18 @@ test('enter opens the selected pull request; arrows move the selection', async (
 test('wheel scrolls the list without changing the selection', async () => {
   const app = start();
   app.emit(done(prs(20)));
-  assert.equal(app.lines()[1], 'repo-a (20)');
+  assert.ok(app.lines()[2].startsWith('── repo-a (20) ───'));
   app.input(mouse(65, 5));
   assert.equal(WHEEL_LINES, 3);
-  assert.ok(app.lines()[1].startsWith('#2 '));
+  assert.ok(app.lines()[3].startsWith('  #2 '));
   assert.equal(app.selectedNumber(), null);
   app.input(...Array.from({ length: 10 }, () => mouse(65, 5)));
-  assert.ok(app.lines()[1].startsWith('#7 '));
-  assert.ok(app.lines().at(-2).startsWith('  Awaiting review'));
+  assert.ok(app.lines()[3].startsWith('  #12 '));
+  assert.ok(app.lines().at(-2).startsWith('    Awaiting review'));
   app.input(mouse(64, 5));
-  assert.ok(app.lines()[2].startsWith('#6 '));
+  assert.ok(app.lines()[3].startsWith('  #11 '));
   app.input(...Array.from({ length: 10 }, () => mouse(64, 5)));
-  assert.equal(app.lines()[1], 'repo-a (20)');
+  assert.ok(app.lines()[2].startsWith('── repo-a (20) ───'));
   assert.equal(app.selectedNumber(), 1);
   app.input(mouse(65, 5), key.enter);
   assert.deepEqual(app.opened, ['https://github.com/acme/repo-a/pull/1']);
@@ -296,7 +296,7 @@ test('r starts a manual refresh unless one is running', async () => {
   app.input('r');
   assert.deepEqual(app.hub.subscriptions.map((each) => each.trigger), ['auto', 'manual']);
   assert.equal(app.timers.timeouts.size, 0);
-  assert.ok(app.lines()[1].startsWith('⟳ Loading repositories…'));
+  assert.ok(app.lines()[2].startsWith('⟳ Loading repositories…'));
   app.input('r');
   assert.equal(app.hub.subscriptions.length, 2);
   app.emit(done(prs(1)));
@@ -358,7 +358,7 @@ test('hub events that arrive before the next draw produce one frame', async () =
     { type: 'progress', message: 'Loading repo-b (2 of 2)…' },
   );
   assert.equal(frames(), before + 1);
-  assert.equal(app.lines()[1], '⟳ Loading repo-b (2 of 2)…');
+  assert.equal(app.lines()[2], '⟳ Loading repo-b (2 of 2)…');
   assert.ok(app.rowOf('#1 ') > 0);
   app.input('q');
   assert.equal(await app.result, 0);
@@ -397,7 +397,7 @@ test('the screen is redrawn on resize', async () => {
   app.stdout.emit('resize');
   app.timers.flush();
   assert.equal(app.lines().length, 30);
-  assert.ok(app.lines()[2].startsWith('#1 Title'));
+  assert.ok(app.lines()[3].startsWith('  #1 Title'));
   app.input('q');
   assert.equal(await app.result, 0);
 });
