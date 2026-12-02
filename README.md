@@ -53,6 +53,7 @@ See [Terminal panel](#terminal-panel).
 | `--author <login>` | all | Only pull requests by this author |
 | `--repo <name>` | all | Only this repository |
 | `--state <list>` | all | Only pull requests in these states: a comma-separated list of `awaiting`, `no-reviewer`, `changes`, `blocked`, `ready` |
+| `--unreviewed` | off | Only pull requests with no approval and no change request; comments do not count |
 | `--sort oldest\|newest\|repo` | `oldest` | Sort order |
 | `--list` | off | One list instead of groups by repository |
 | `--interval <min>` | `5` | Refresh interval: 1, 2, 5, 10, 15 or 30 minutes |

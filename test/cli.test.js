@@ -91,7 +91,7 @@ test('--help prints both usage lines', async () => {
   await main(['--help'], h.deps);
   const lines = h.out[0].split('\n');
   assert.equal(lines[0], 'Usage: gh review-queue --org <org> [--port <n>] [--no-open]');
-  assert.equal(lines[1], '       gh review-queue --org <org> --terminal [--myqueue | --reviewer <login|team:slug>] [--author <login>] [--repo <name>] [--state <list>] [--sort oldest|newest|repo] [--list] [--interval <min>] [--notify]');
+  assert.equal(lines[1], '       gh review-queue --org <org> --terminal [--myqueue | --reviewer <login|team:slug>] [--author <login>] [--repo <name>] [--state <list>] [--unreviewed] [--sort oldest|newest|repo] [--list] [--interval <min>] [--notify]');
   assert.equal(lines.length, 2);
 });
 
@@ -219,4 +219,12 @@ test('main stops the terminal mode on auth and unknown org', async () => {
     assert.equal(h.err[0], message);
     assert.equal(h.terminalCalls.length, 0);
   }
+});
+
+test('--unreviewed sets the option', () => {
+  assert.equal(parseCliArgs([...T, '--unreviewed']).terminal.unreviewed, true);
+});
+
+test('--unreviewed needs --terminal', () => {
+  assert.equal(messageOf(['--org', 'acme', '--unreviewed']), '--unreviewed needs --terminal.');
 });

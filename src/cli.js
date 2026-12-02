@@ -8,14 +8,14 @@ import { STATE_FLAG_NAMES, STATES } from '../public/lib/view.js';
 export const DEFAULT_PORT = 7357;
 export const USAGE = [
   'Usage: gh review-queue --org <org> [--port <n>] [--no-open]',
-  '       gh review-queue --org <org> --terminal [--myqueue | --reviewer <login|team:slug>] [--author <login>] [--repo <name>] [--state <list>] [--sort oldest|newest|repo] [--list] [--interval <min>] [--notify]',
+  '       gh review-queue --org <org> --terminal [--myqueue | --reviewer <login|team:slug>] [--author <login>] [--repo <name>] [--state <list>] [--unreviewed] [--sort oldest|newest|repo] [--list] [--interval <min>] [--notify]',
 ].join('\n');
 const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 const REVIEWER_TEAM = /^team:[A-Za-z0-9._-]+$/;
 const REPO_NAME = /^[A-Za-z0-9._-]{1,100}$/;
 const STATE_BY_FLAG_NAME = new Map(STATES.map((state) => [STATE_FLAG_NAMES[state], state]));
 const SORT_VALUES = ['oldest', 'newest', 'repo'];
-const TERMINAL_ONLY_FLAGS = ['myqueue', 'reviewer', 'author', 'repo', 'state', 'sort', 'list', 'interval', 'notify'];
+const TERMINAL_ONLY_FLAGS = ['myqueue', 'reviewer', 'author', 'repo', 'state', 'unreviewed', 'sort', 'list', 'interval', 'notify'];
 
 export class UsageError extends Error {}
 
@@ -72,7 +72,7 @@ function parseTerminalOptions(values) {
     intervalMin,
     notify: values.notify === true,
     states: values.state === undefined ? [...STATES] : parseStates(values.state),
-    unreviewed: false,
+    unreviewed: values.unreviewed === true,
   };
 }
 
@@ -98,6 +98,7 @@ export function parseCliArgs(argv) {
         author: { type: 'string' },
         repo: { type: 'string' },
         state: { type: 'string' },
+        unreviewed: { type: 'boolean' },
         sort: { type: 'string' },
         interval: { type: 'string' },
       },

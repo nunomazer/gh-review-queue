@@ -135,5 +135,8 @@ export function filterSummary(session) {
   if (options.states.length < STATES.length) {
     summary.push(`state: ${options.states.map((state) => STATE_FLAG_NAMES[state]).join(', ')}`);
   }
+  if (options.unreviewed) {
+    summary.push('unreviewed');
+  }
   return summary;
 }

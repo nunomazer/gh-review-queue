@@ -133,3 +133,25 @@ test('effectivePrefs passes the option unreviewed through', () => {
   assert.equal(effectivePrefs(createSession(options({ unreviewed: true }))).unreviewed, true);
   assert.equal(effectivePrefs(createSession(options())).unreviewed, false);
 });
+
+test('filterSummary shows unreviewed last', () => {
+  const summary = filterSummary(createSession(options({ author: 'ana', states: ['ready'], unreviewed: true })));
+  assert.deepEqual(summary, ['author: ana', 'state: ready', 'unreviewed']);
+  assert.ok(filterSummary(createSession(options())).every((entry) => entry !== 'unreviewed'));
+});
+
+test('a pull request leaves the unreviewed panel when it gets its first approval', () => {
+  const session = feed(createSession(options({ unreviewed: true })), done([forSam({ id: 'PR_9', number: 9, key: 'repo-a#9' })]));
+  const fresh = forSam();
+  const first = applySessionEvent(session, done([forSam({ id: 'PR_9', number: 9, key: 'repo-a#9' }), fresh]));
+  assert.deepEqual(first.notifyIds, ['PR_1']);
+  assert.equal(sessionView(first.session, NOW).view.shown, 2);
+  assert.equal(sessionView(first.session, NOW).newCount, 1);
+  const approved = forSam({
+    reviews: [{ author: 'bob', state: 'APPROVED', submittedAt: '2026-11-05T00:00:00Z', isBot: false }],
+  });
+  const second = applySessionEvent(first.session, done([forSam({ id: 'PR_9', number: 9, key: 'repo-a#9' }), approved]));
+  const { view, newCount } = sessionView(second.session, NOW);
+  assert.equal(view.shown, 1);
+  assert.equal(newCount, 0);
+});
