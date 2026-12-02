@@ -365,6 +365,29 @@ test('the screen is redrawn on resize', async () => {
   assert.equal(await app.result, 0);
 });
 
+test('a resize to two columns shows the size message and keeps running', async () => {
+  const app = start();
+  app.emit(viewer, done([pr(1)]));
+  app.fireTimeout();
+  app.emit(done([pr(1), pr(2)]));
+  assert.ok(app.lines()[0].endsWith(' · 1 new'));
+  app.stdout.columns = 2;
+  app.stdout.rows = 5;
+  app.stdout.emit('resize');
+  app.timers.flush();
+  assert.equal(app.leaveCount(), 0);
+  assert.deepEqual(app.lines(), ['T…', '', '', '', '']);
+  app.stdout.columns = 100;
+  app.stdout.rows = 30;
+  app.stdout.emit('resize');
+  app.timers.flush();
+  assert.equal(app.lines().length, 30);
+  assert.equal(app.selectedNumber(), 1);
+  assert.match(app.lines()[app.rowOf('#2 ') + 1], /new$/);
+  app.input('q');
+  assert.equal(await app.result, 0);
+});
+
 test('the updated time is redrawn on a timer', async () => {
   const app = start();
   app.emit(done(prs(1)));

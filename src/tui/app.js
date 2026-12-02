@@ -1,7 +1,9 @@
 import { formatShortAge, problemText } from '../../public/lib/messages.js';
 import { notificationFor } from '../../public/lib/notify.js';
 import { createInputParser } from './input.js';
-import { clampScroll, keepSelection, listLines, moveSelection, renderScreen, scrollToShow } from './layout.js';
+import {
+  MIN_HEIGHT, MIN_WIDTH, clampScroll, keepSelection, listLines, moveSelection, renderScreen, scrollToShow,
+} from './layout.js';
 import { createScreen } from './screen.js';
 import {
   applySessionEvent, beginSessionRefresh, createSession, filterSummary, markSeen, sessionView,
@@ -140,14 +142,17 @@ export function runTerminal({
     const rows = current ? current.view.groups.flatMap((group) => group.rows) : [];
     const ids = rows.map((row) => row.id);
     selectedId = keepSelection(drawn.ids, ids, selectedId);
-    const list = current ? listLines(current.view, { width, color, selectedId }) : null;
+    const fits = width >= MIN_WIDTH && height >= MIN_HEIGHT;
+    const list = current && fits ? listLines(current.view, { width, color, selectedId }) : null;
     const listLength = list?.length ?? 0;
     const frame = { width, height, color, ...frameTexts(session, current, org, at), list };
     const { listHeight } = renderScreen({ ...frame, list: null, scrollTop: 0 });
-    if (followSelection && list && listHeight > 0) {
-      scrollTop = scrollToShow(list, selectedId, scrollTop, listHeight);
+    if (fits) {
+      if (followSelection && list && listHeight > 0) {
+        scrollTop = scrollToShow(list, selectedId, scrollTop, listHeight);
+      }
+      scrollTop = clampScroll(scrollTop, listLength, listHeight);
     }
-    scrollTop = clampScroll(scrollTop, listLength, listHeight);
     const { lines, hitIds } = renderScreen({ ...frame, scrollTop });
     screen.draw(lines);
     drawn = { ids, urls: new Map(rows.map((row) => [row.id, row.url])), hitIds, listHeight, listLength };

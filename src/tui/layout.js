@@ -97,7 +97,7 @@ function secondLine(row, width, style) {
     { text: text.slice(stateEnd), style: 'dim' },
   ];
   if (tag) {
-    const gap = width - displayWidth(text) - tag.length;
+    const gap = Math.max(0, width - displayWidth(text) - tag.length);
     segments.push({ text: ' '.repeat(gap) }, { text: tag, style: 'bold' });
   }
   return styled(segments, width, style);

@@ -132,6 +132,16 @@ test('every line fits the terminal width', () => {
   }
 });
 
+test('listLines does not throw at one or two columns', () => {
+  for (const width of [1, 2]) {
+    const lines = listLines(view([row({ isNew: true })]), { ...opts, width });
+    assert.equal(lines.length, 3);
+    for (const line of lines) {
+      assert.ok(displayWidth(strip(line.text)) <= width, line.text);
+    }
+  }
+});
+
 test('new stays visible when the second line is cut', () => {
   const pending = Array.from({ length: 10 }, (_, i) => `reviewer${i}`);
   const lines = listLines(view([row({ pending })]), { ...opts, width: 50 });
