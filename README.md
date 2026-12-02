@@ -33,6 +33,52 @@ gh review-queue --org acme
 
 The page lives at `http://localhost:<port>` while the command runs. Stop it with Ctrl+C.
 
+To see the queue in the terminal instead of the browser:
+
+```sh
+gh review-queue --org acme --terminal --myqueue --notify
+```
+
+See [Terminal panel](#terminal-panel).
+
+## Terminal panel
+
+`--terminal` shows the same queue in the terminal, as a full-screen panel. It needs an interactive terminal of at least 50×8 characters.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--terminal` | off | Show the panel instead of the page |
+| `--myqueue` | off | Only pull requests that wait for your review |
+| `--reviewer <login\|team:slug>` | all | Only pull requests with this pending reviewer |
+| `--no-reviewer` | off | Only pull requests with no pending reviewer |
+| `--author <login>` | all | Only pull requests by this author |
+| `--repo <name>` | all | Only this repository |
+| `--sort oldest\|newest\|repo` | `oldest` | Sort order |
+| `--list` | off | One list instead of groups by repository |
+| `--interval <min>` | `5` | Refresh interval: 1, 2, 5, 10, 15 or 30 minutes |
+| `--notify` | off | Desktop notification when a pull request enters the queue |
+
+Use only one of `--myqueue`, `--reviewer` and `--no-reviewer`. `--port` and `--no-open` do not apply.
+
+| Key | Action |
+|---|---|
+| `↑` `↓` or `k` `j` | Select a pull request |
+| `PgUp` `PgDn`, `Home` `End` | Move by page, or to the first or last |
+| `Enter` or left click | Open the pull request in the browser |
+| Mouse wheel | Scroll |
+| `r` | Refresh now |
+| `q` or Ctrl+C | Quit and restore the terminal |
+
+Notes:
+
+- Each panel is its own process and refreshes on its own. Two panels cost twice the GraphQL points per interval (see [Limits](#limits)).
+- Mouse capture is on. To select text, hold a modifier (Shift in most terminals). In tmux, mouse events only arrive with `set -g mouse on`; the keyboard always works.
+- A click that only focuses an unfocused pane can also open a pull request, in terminals that pass that click to the app.
+- `new` marks pull requests that entered the panel's view since the panel started. It lives in memory only and covers only the panel's own filters. The first refresh sets the baseline, so nothing is new at start. Opening a pull request clears its mark.
+- `--notify` uses `notify-send` on Linux and `osascript` on macOS. On other systems, or when the command is missing, the terminal bell rings instead. Only the panel started with `--notify` notifies, and the first refresh never does.
+- Set `NO_COLOR` to turn colors off.
+- At startup only an authentication error or an unknown organization stops the command. A network error shows a notice, and the panel tries again at the next interval.
+
 ## What the page shows
 
 Open, non-draft pull requests of every non-archived repository in the organization. The extension lists the repositories that have open pull requests and loads them one by one, four at a time, in name order. A strip under the header says what is being loaded (`Loading repositories…`, `Loading repo-a (3 of 18)…`, `Checking mergeability of repo-a…`), and each repository appears as soon as it is loaded.
