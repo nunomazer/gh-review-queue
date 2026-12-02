@@ -217,25 +217,91 @@ test('an exception in a handler restores the terminal and rejects', async () => 
   await assert.rejects(app.result, failure);
 });
 
-test('clicking a pull request opens it and clears its new mark', async () => {
+test('a single click selects without opening', async () => {
+  const app = start();
+  app.emit(done(prs(3)));
+  app.input(mouse(0, app.rowOf('#2 ')));
+  assert.deepEqual(app.opened, []);
+  assert.equal(app.selectedNumber(), 2);
+  app.input('q');
+  assert.equal(await app.result, 0);
+});
+
+test('a double click opens the pull request and clears its new mark', async () => {
   const app = start();
   app.emit(viewer, done([pr(1)]));
   app.fireTimeout();
   app.emit(done([pr(1), pr(2), pr(3, { url: 'https://github.com.example.net/acme/repo-a/pull/3' })]));
   assert.ok(app.lines()[0].endsWith(' · 2 new'));
-  const row = app.rowOf('#2 ') + 1;
-  assert.match(app.lines()[row], /new$/);
+  const row = app.rowOf('#2 ');
+  assert.match(app.lines()[row + 1], /new$/);
   app.input(mouse(0, row, 'm'), mouse(2, row));
+  app.input(mouse(0, row));
   assert.deepEqual(app.opened, []);
+  app.clock.now += 300;
   app.input(mouse(0, row));
   assert.deepEqual(app.opened, ['https://github.com/acme/repo-a/pull/2']);
   assert.equal(app.selectedNumber(), 2);
   assert.ok(app.lines()[0].endsWith(' · 1 new'));
   assert.doesNotMatch(app.lines()[app.rowOf('#2 ') + 1], /new$/);
   app.input(mouse(0, app.rowOf('#3 ')));
-  assert.deepEqual(app.opened, ['https://github.com/acme/repo-a/pull/2']);
+  app.input(mouse(0, app.rowOf('#3 ')));
+  assert.equal(app.opened.length, 1);
   app.input('q');
   assert.equal(await app.result, 0);
+});
+
+test('two clicks too far apart do not open', () => {
+  const app = start();
+  app.emit(done(prs(3)));
+  const row = app.rowOf('#2 ');
+  app.input(mouse(0, row));
+  app.clock.now += 500;
+  app.input(mouse(0, row));
+  assert.deepEqual(app.opened, []);
+  app.clock.now += 100;
+  app.input(mouse(0, row));
+  assert.deepEqual(app.opened, ['https://github.com/acme/repo-a/pull/2']);
+});
+
+test('clicks on two pull requests do not open', () => {
+  const app = start();
+  app.emit(done(prs(3)));
+  app.input(mouse(0, app.rowOf('#2 ')));
+  app.clock.now += 100;
+  app.input(mouse(0, app.rowOf('#3 ')));
+  assert.deepEqual(app.opened, []);
+  assert.equal(app.selectedNumber(), 3);
+});
+
+test('clicking a line without a pull request resets the double click', () => {
+  for (const target of ['', '── repo-a']) {
+    const app = start();
+    app.emit(done(prs(3)));
+    const row = app.rowOf('#2 ');
+    app.input(mouse(0, row));
+    const other = target === '' ? app.lines().findIndex((line, index) => line === '' && index > 2 && index < row) : app.rowOf(target);
+    assert.ok(other >= 0);
+    app.clock.now += 50;
+    app.input(mouse(0, other));
+    assert.equal(app.selectedNumber(), 2);
+    app.clock.now += 50;
+    app.input(mouse(0, row));
+    assert.deepEqual(app.opened, []);
+  }
+});
+
+test('a double click counts the same pull request across a redraw', () => {
+  const app = start();
+  app.emit(done(prs(3)));
+  const before = app.rowOf('#2 ');
+  app.input(mouse(0, before));
+  app.emit(done([pr(0), ...prs(3)]));
+  const after = app.rowOf('#2 ');
+  assert.notEqual(after, before);
+  app.clock.now += 200;
+  app.input(mouse(0, after));
+  assert.deepEqual(app.opened, ['https://github.com/acme/repo-a/pull/2']);
 });
 
 test('enter opens the selected pull request; arrows move the selection', async () => {

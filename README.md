@@ -64,7 +64,8 @@ Use only one of `--myqueue`, `--reviewer` and `--no-reviewer`. `--port` and `--n
 |---|---|
 | `↑` `↓` or `k` `j` | Select a pull request |
 | `PgUp` `PgDn`, `Home` `End` | Move by page, or to the first or last |
-| `Enter` or left click | Open the pull request in the browser |
+| `Enter` or double click | Open the pull request in the browser |
+| Left click | Select a pull request |
 | Mouse wheel | Scroll |
 | `r` | Refresh now |
 | `q` or Ctrl+C | Quit and restore the terminal |
@@ -73,7 +74,7 @@ Notes:
 
 - Each panel is its own process and refreshes on its own. Two panels cost twice the GraphQL points per interval (see [Limits](#limits)).
 - Mouse capture is on. To select text, hold a modifier (Shift in most terminals). In tmux, mouse events only arrive with `set -g mouse on`; the keyboard always works.
-- A click that only focuses an unfocused pane can also open a pull request, in terminals that pass that click to the app.
+- A single click only selects, so the click that focuses the panel opens nothing.
 - `new` marks pull requests that entered your review queue after the panel started, as on the page: a pending review request to you. Review requests to a team are not counted as yours. Only pull requests the panel shows are marked and counted in the header. The marks live in memory only. The first refresh that completes sets the baseline, so nothing is new at start. Opening a pull request clears its mark.
 - `--notify` sends, at the end of each refresh, one desktop notification per pull request shown in the panel that entered your review queue since the previous refresh. It uses `notify-send` on Linux and `osascript` on macOS. On other systems, or when the command is missing, the terminal bell rings instead. Only the panel started with `--notify` notifies, and the refresh that sets the baseline never does.
 - Set `NO_COLOR` to turn colors off.

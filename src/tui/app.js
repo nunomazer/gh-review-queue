@@ -12,6 +12,7 @@ import {
 export const UPDATED_TICK_MS = 15000;
 export const WHEEL_LINES = 3;
 
+const DOUBLE_CLICK_MS = 400;
 const GITHUB_URL_PREFIX = 'https://github.com/';
 const LOADING_TEXT = 'Loading…';
 const EMPTY_TEXT = 'No open pull requests match these filters.';
@@ -122,6 +123,7 @@ export function runTerminal({
   let followSelection = true;
   let selectedId = null;
   let scrollTop = 0;
+  let pendingClick = null;
   let drawn = { ids: [], urls: new Map(), hitIds: [], listHeight: 0, listLength: 0 };
 
   const guard = (fn) => (...args) => {
@@ -206,10 +208,20 @@ export function runTerminal({
   function handleMouse(event) {
     if (event.kind === 'press') {
       const id = event.button === 0 ? drawn.hitIds[event.row] : null;
-      if (id) {
-        selectedId = id;
-        followSelection = true;
+      if (!id) {
+        pendingClick = null;
+        return;
+      }
+      const at = now();
+      const isDouble = pendingClick !== null && pendingClick.id === id && at - pendingClick.at <= DOUBLE_CLICK_MS;
+      selectedId = id;
+      followSelection = true;
+      if (isDouble) {
+        pendingClick = null;
         open(id);
+      } else {
+        pendingClick = { id, at };
+        scheduleDraw();
       }
       return;
     }
