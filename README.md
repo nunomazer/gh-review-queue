@@ -16,7 +16,7 @@ It runs on your machine. All GitHub calls go through `gh`, with your own login; 
 gh extension install nunomazer/gh-review-queue
 ```
 
-Upgrade with `gh extension upgrade review-queue`.
+Upgrade with `gh extension upgrade review-queue`. A running `gh review-queue` process, the page or a terminal panel, keeps the version it started with: restart it after an upgrade.
 
 ## Use
 
@@ -129,6 +129,8 @@ npm test
 node src/cli.js --org acme --no-open
 gh extension install .   # run the local checkout as `gh review-queue`
 ```
+
+A checkout installed with `gh extension install .` is not updated by `gh extension upgrade`; run `git pull` in the checkout instead.
 
 ## License
 
