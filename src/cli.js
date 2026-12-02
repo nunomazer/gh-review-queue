@@ -8,13 +8,14 @@ import { STATES } from '../public/lib/view.js';
 export const DEFAULT_PORT = 7357;
 export const USAGE = [
   'Usage: gh review-queue --org <org> [--port <n>] [--no-open]',
-  '       gh review-queue --org <org> --terminal [--myqueue | --reviewer <login|team:slug> | --no-reviewer] [--author <login>] [--repo <name>] [--sort oldest|newest|repo] [--list] [--interval <min>] [--notify]',
+  '       gh review-queue --org <org> --terminal [--myqueue | --reviewer <login|team:slug>] [--author <login>] [--repo <name>] [--state <list>] [--sort oldest|newest|repo] [--list] [--interval <min>] [--notify]',
 ].join('\n');
 const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 const REVIEWER_TEAM = /^team:[A-Za-z0-9._-]+$/;
 const REPO_NAME = /^[A-Za-z0-9._-]{1,100}$/;
+const STATE_FLAG_VALUES = { awaiting: 'awaiting_review', 'no-reviewer': 'no_reviewer', changes: 'changes_requested', blocked: 'approved_blocked', ready: 'ready' };
 const SORT_VALUES = ['oldest', 'newest', 'repo'];
-const TERMINAL_ONLY_FLAGS = ['myqueue', 'reviewer', 'no-reviewer', 'author', 'repo', 'sort', 'list', 'interval', 'notify'];
+const TERMINAL_ONLY_FLAGS = ['myqueue', 'reviewer', 'author', 'repo', 'state', 'sort', 'list', 'interval', 'notify'];
 
 export class UsageError extends Error {}
 
@@ -23,13 +24,24 @@ export class UsageError extends Error {}
  */
 
 /**
+ * @param {string} value Comma-separated --state values.
+ * @returns {string[]} States in display order.
+ */
+function parseStates(value) {
+  const states = value.split(',').map((item) => STATE_FLAG_VALUES[item.trim()]);
+  if (states.includes(undefined)) {
+    throw new UsageError('--state must be a comma-separated list of awaiting, no-reviewer, changes, blocked, ready.');
+  }
+  return STATES.filter((state) => states.includes(state));
+}
+
+/**
  * @param {Record<string, string|boolean|undefined>} values
  * @returns {TerminalOptions}
  */
 function parseTerminalOptions(values) {
-  const reviewerFlags = ['myqueue', 'reviewer', 'no-reviewer'].filter((flag) => values[flag] !== undefined);
-  if (reviewerFlags.length > 1) {
-    throw new UsageError('Use only one of --myqueue, --reviewer and --no-reviewer.');
+  if (values.myqueue !== undefined && values.reviewer !== undefined) {
+    throw new UsageError('Use only one of --myqueue and --reviewer.');
   }
   if (values.reviewer !== undefined && !GITHUB_LOGIN.test(values.reviewer) && !REVIEWER_TEAM.test(values.reviewer)) {
     throw new UsageError('--reviewer must be a login or team:<slug>.');
@@ -50,14 +62,8 @@ function parseTerminalOptions(values) {
       throw new UsageError(`--interval must be one of ${INTERVAL_OPTIONS_MIN.join(', ')}.`);
     }
   }
-  let reviewer = '__all__';
-  if (values['no-reviewer'] !== undefined) {
-    reviewer = '__none__';
-  } else if (values.reviewer !== undefined) {
-    reviewer = values.reviewer;
-  }
   return {
-    reviewer,
+    reviewer: values.reviewer ?? '__all__',
     myqueue: values.myqueue === true,
     author: values.author ?? '__all__',
     repo: values.repo ?? '__all__',
@@ -65,7 +71,7 @@ function parseTerminalOptions(values) {
     group: values.list !== true,
     intervalMin,
     notify: values.notify === true,
-    states: [...STATES],
+    states: values.state === undefined ? [...STATES] : parseStates(values.state),
   };
 }
 
@@ -85,12 +91,12 @@ export function parseCliArgs(argv) {
         help: { type: 'boolean', short: 'h' },
         terminal: { type: 'boolean' },
         myqueue: { type: 'boolean' },
-        'no-reviewer': { type: 'boolean' },
         list: { type: 'boolean' },
         notify: { type: 'boolean' },
         reviewer: { type: 'string' },
         author: { type: 'string' },
         repo: { type: 'string' },
+        state: { type: 'string' },
         sort: { type: 'string' },
         interval: { type: 'string' },
       },

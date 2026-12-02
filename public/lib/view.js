@@ -4,7 +4,7 @@
 /**
  * @typedef {object} Prefs
  * @property {number} intervalMin
- * @property {string} reviewer "__all__", "__none__", a login, or "team:<slug>".
+ * @property {string} reviewer "__all__", a login, or "team:<slug>".
  * @property {string} author "__all__" or a login.
  * @property {string} repo "__all__" or a repository name.
  * @property {'oldest'|'newest'|'repo'} sort
@@ -83,10 +83,7 @@ function matches({ pr, status }, prefs) {
   if (!prefs.states.includes(status.state)) {
     return false;
   }
-  if (prefs.reviewer === '__none__' && status.state !== 'no_reviewer') {
-    return false;
-  }
-  if (prefs.reviewer !== '__all__' && prefs.reviewer !== '__none__'
+  if (prefs.reviewer !== '__all__'
     && !pr.pendingReviewers.some((reviewer) => reviewerValue(reviewer) === prefs.reviewer)) {
     return false;
   }

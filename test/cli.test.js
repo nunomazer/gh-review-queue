@@ -91,7 +91,7 @@ test('--help prints both usage lines', async () => {
   await main(['--help'], h.deps);
   const lines = h.out[0].split('\n');
   assert.equal(lines[0], 'Usage: gh review-queue --org <org> [--port <n>] [--no-open]');
-  assert.equal(lines[1], '       gh review-queue --org <org> --terminal [--myqueue | --reviewer <login|team:slug> | --no-reviewer] [--author <login>] [--repo <name>] [--sort oldest|newest|repo] [--list] [--interval <min>] [--notify]');
+  assert.equal(lines[1], '       gh review-queue --org <org> --terminal [--myqueue | --reviewer <login|team:slug>] [--author <login>] [--repo <name>] [--state <list>] [--sort oldest|newest|repo] [--list] [--interval <min>] [--notify]');
   assert.equal(lines.length, 2);
 });
 
@@ -116,7 +116,6 @@ test('parseCliArgs maps terminal flags to prefs values', () => {
   const t = (...flags) => parseCliArgs([...T, ...flags]).terminal;
   assert.equal(t('--reviewer', 'sam').reviewer, 'sam');
   assert.equal(t('--reviewer', 'team:core').reviewer, 'team:core');
-  assert.equal(t('--no-reviewer').reviewer, '__none__');
   assert.equal(t('--myqueue').myqueue, true);
   assert.equal(t('--myqueue').reviewer, '__all__');
   assert.equal(t('--list').group, false);
@@ -127,16 +126,35 @@ test('parseCliArgs maps terminal flags to prefs values', () => {
   assert.equal(t('--repo', 'web-app').repo, 'web-app');
 });
 
-test('parseCliArgs rejects conflicting reviewer flags', () => {
-  const expected = 'Use only one of --myqueue, --reviewer and --no-reviewer.';
-  for (const flags of [
-    ['--myqueue', '--reviewer', 'sam'],
-    ['--myqueue', '--no-reviewer'],
-    ['--reviewer', 'sam', '--no-reviewer'],
-    ['--myqueue', '--reviewer', 'sam', '--no-reviewer'],
-  ]) {
-    assert.equal(messageOf([...T, ...flags]), expected);
+test('parseCliArgs rejects --myqueue with --reviewer', () => {
+  assert.equal(messageOf([...T, '--myqueue', '--reviewer', 'sam']), 'Use only one of --myqueue and --reviewer.');
+});
+
+test('--no-reviewer is no longer an option', () => {
+  assert.equal(typeof messageOf([...T, '--no-reviewer']), 'string');
+  assert.equal(typeof messageOf(['--org', 'acme', '--no-reviewer']), 'string');
+});
+
+test('--state maps values to states in display order', () => {
+  const t = (value) => parseCliArgs([...T, '--state', value]).terminal.states;
+  assert.deepEqual(t('ready,awaiting'), ['awaiting_review', 'ready']);
+  assert.deepEqual(t('awaiting,no-reviewer,changes,blocked,ready'), ['awaiting_review', 'no_reviewer', 'changes_requested', 'approved_blocked', 'ready']);
+  assert.deepEqual(t('blocked'), ['approved_blocked']);
+});
+
+test('--state ignores spaces and repeats and keeps display order', () => {
+  assert.deepEqual(parseCliArgs([...T, '--state', 'ready, awaiting,ready']).terminal.states, ['awaiting_review', 'ready']);
+});
+
+test('--state rejects empty and unknown values', () => {
+  const expected = '--state must be a comma-separated list of awaiting, no-reviewer, changes, blocked, ready.';
+  for (const value of ['', 'x', 'awaiting,']) {
+    assert.equal(messageOf([...T, '--state', value]), expected);
   }
+});
+
+test('--state needs --terminal', () => {
+  assert.equal(messageOf(['--org', 'acme', '--state', 'ready']), '--state needs --terminal.');
 });
 
 test('parseCliArgs rejects terminal flags without --terminal', () => {

@@ -50,15 +50,17 @@ See [Terminal panel](#terminal-panel).
 | `--terminal` | off | Show the panel instead of the page |
 | `--myqueue` | off | Only pull requests that wait for your review |
 | `--reviewer <login\|team:slug>` | all | Only pull requests with this pending reviewer |
-| `--no-reviewer` | off | Only pull requests with no pending reviewer |
 | `--author <login>` | all | Only pull requests by this author |
 | `--repo <name>` | all | Only this repository |
+| `--state <list>` | all | Only pull requests in these states: a comma-separated list of `awaiting`, `no-reviewer`, `changes`, `blocked`, `ready` |
 | `--sort oldest\|newest\|repo` | `oldest` | Sort order |
 | `--list` | off | One list instead of groups by repository |
 | `--interval <min>` | `5` | Refresh interval: 1, 2, 5, 10, 15 or 30 minutes |
 | `--notify` | off | Desktop notification when a pull request shown in the panel enters your review queue |
 
-Use only one of `--myqueue`, `--reviewer` and `--no-reviewer`. `--port` and `--no-open` do not apply.
+Use only one of `--myqueue` and `--reviewer`. `--port` and `--no-open` do not apply.
+
+A state hidden by `--state` neither marks a pull request as new nor triggers `--notify`. To keep from missing review requests, run a `--myqueue --notify` panel without `--state`.
 
 | Key | Action |
 |---|---|

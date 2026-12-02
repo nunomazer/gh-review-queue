@@ -1,12 +1,12 @@
 import { applyEvent, beginRefresh, initialLiveState, livePrs } from '../../public/lib/live.js';
 import { reconcileDone } from '../../public/lib/notify.js';
 import { derivePrState } from '../../public/lib/state.js';
-import { buildView } from '../../public/lib/view.js';
+import { buildView, STATES } from '../../public/lib/view.js';
 
 /** @typedef {import('../../public/lib/live.js').LiveState} LiveState */
 /** @typedef {import('../../public/lib/view.js').Prefs} Prefs */
 /** @typedef {import('../../public/lib/view.js').ViewModel} ViewModel */
-/** @typedef {{reviewer: string, myqueue: boolean, author: string, repo: string, sort: 'oldest'|'newest'|'repo', group: boolean, intervalMin: number, notify: boolean}} TerminalOptions */
+/** @typedef {{reviewer: string, myqueue: boolean, author: string, repo: string, sort: 'oldest'|'newest'|'repo', group: boolean, intervalMin: number, notify: boolean, states: string[]}} TerminalOptions */
 
 /**
  * @typedef {object} Session
@@ -18,6 +18,9 @@ import { buildView } from '../../public/lib/view.js';
  */
 
 const IDS_NOW = 0;
+const STATE_SUMMARY = {
+  awaiting_review: 'awaiting', no_reviewer: 'no-reviewer', changes_requested: 'changes', approved_blocked: 'blocked', ready: 'ready',
+};
 
 /**
  * @param {TerminalOptions} options
@@ -120,8 +123,6 @@ export function filterSummary(session) {
   const summary = [];
   if (options.myqueue) {
     summary.push(live.viewerLogin === null ? 'my queue' : `reviewer: ${live.viewerLogin}`);
-  } else if (options.reviewer === '__none__') {
-    summary.push('no reviewer');
   } else if (options.reviewer.startsWith('team:')) {
     summary.push(`reviewer: ${options.reviewer.slice('team:'.length)} (team)`);
   } else if (options.reviewer !== '__all__') {
@@ -132,6 +133,9 @@ export function filterSummary(session) {
   }
   if (options.repo !== '__all__') {
     summary.push(`repo: ${options.repo}`);
+  }
+  if (options.states.length < STATES.length) {
+    summary.push(`state: ${options.states.map((state) => STATE_SUMMARY[state]).join(', ')}`);
   }
   return summary;
 }

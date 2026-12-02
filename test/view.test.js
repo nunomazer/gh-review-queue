@@ -23,15 +23,6 @@ test('reviewer filter includes changes_requested PRs', () => {
   assert.equal(view.groups[0].rows[0].state, 'changes_requested');
 });
 
-test('reviewer __none__ shows only no_reviewer', () => {
-  const view = buildView([
-    entry({ id: 'A', key: 'repo-a#1' }),
-    entry({ id: 'B', key: 'repo-a#2', number: 2, pendingReviewers: [user('ana')] }),
-    entry({ id: 'C', key: 'repo-a#3', number: 3, reviews: [review('ana', 'APPROVED', '2026-11-02T00:00:00Z')] }),
-  ], prefs({ reviewer: '__none__' }), null, NOW);
-  assert.deepEqual(keys(view), ['repo-a#1']);
-});
-
 test('the state filter keeps only listed states', () => {
   const states = ['awaiting_review', 'no_reviewer', 'changes_requested', 'approved_blocked', 'ready'];
   const entries = states.map((state, index) => ({

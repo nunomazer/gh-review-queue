@@ -92,7 +92,6 @@ test('filterSummary describes the active filters', () => {
   assert.deepEqual(filterSummary(createSession(options({ myqueue: true }))), ['my queue']);
   assert.deepEqual(filterSummary(feed(createSession(options({ myqueue: true })), viewer)), ['reviewer: sam']);
   assert.deepEqual(filterSummary(createSession(options({ reviewer: 'team:core' }))), ['reviewer: core (team)']);
-  assert.deepEqual(filterSummary(createSession(options({ reviewer: '__none__' }))), ['no reviewer']);
   assert.deepEqual(filterSummary(createSession(options({ author: 'ana', repo: 'web-app' }))), ['author: ana', 'repo: web-app']);
   assert.deepEqual(filterSummary(createSession(options())), []);
 });
@@ -103,6 +102,24 @@ test('opening a pull request before the first refresh ends keeps the baseline', 
   session = markSeen(session, 'PR_2');
   assert.equal(sessionView(session, NOW).newCount, 0);
   const result = applySessionEvent(session, done([forSam(), second]));
+  assert.deepEqual(result.notifyIds, []);
+  assert.equal(sessionView(result.session, NOW).newCount, 0);
+});
+
+test('filterSummary describes the state filter', () => {
+  const summary = filterSummary(createSession(options({ author: 'ana', states: ['awaiting_review', 'no_reviewer'] })));
+  assert.deepEqual(summary, ['author: ana', 'state: awaiting, no-reviewer']);
+  assert.ok(filterSummary(createSession(options({ states: ['ready'] }))).includes('state: ready'));
+  assert.ok(filterSummary(createSession(options())).every((entry) => !entry.startsWith('state:')));
+});
+
+test('a hidden state neither marks nor notifies', () => {
+  const session = feed(createSession(options({ states: ['awaiting_review'] })), done([forSam()]));
+  const changes = forSam({
+    id: 'PR_2', number: 2, key: 'repo-a#2',
+    reviews: [{ author: 'bob', state: 'CHANGES_REQUESTED', submittedAt: '2026-11-05T00:00:00Z', isBot: false }],
+  });
+  const result = applySessionEvent(session, done([forSam(), changes]));
   assert.deepEqual(result.notifyIds, []);
   assert.equal(sessionView(result.session, NOW).newCount, 0);
 });
