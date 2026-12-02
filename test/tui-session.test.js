@@ -33,7 +33,7 @@ test('the first refresh sets the baseline and does not notify', () => {
 });
 
 test('a request that arrives later is new and notified once', () => {
-  let session = feed(createSession(options()), done([forSam()]));
+  const session = feed(createSession(options()), done([forSam()]));
   const prs = [forSam(), forSam({ id: 'PR_2', number: 2, key: 'repo-a#2' })];
   let result = applySessionEvent(session, done(prs));
   assert.deepEqual(result.notifyIds, ['PR_2']);
@@ -89,4 +89,14 @@ test('filterSummary describes the active filters', () => {
   assert.deepEqual(filterSummary(createSession(options({ reviewer: '__none__' }))), ['no reviewer']);
   assert.deepEqual(filterSummary(createSession(options({ author: 'ana', repo: 'web-app' }))), ['author: ana', 'repo: web-app']);
   assert.deepEqual(filterSummary(createSession(options())), []);
+});
+
+test('opening a pull request before the first refresh ends keeps the baseline', () => {
+  const second = forSam({ id: 'PR_2', number: 2, key: 'repo-a#2' });
+  let session = feed(createSession(options()), viewer, repoEvent('repo-a', [forSam(), second]));
+  session = markSeen(session, 'PR_2');
+  assert.equal(sessionView(session, NOW).newCount, 0);
+  const result = applySessionEvent(session, done([forSam(), second]));
+  assert.deepEqual(result.notifyIds, []);
+  assert.equal(sessionView(result.session, NOW).newCount, 0);
 });

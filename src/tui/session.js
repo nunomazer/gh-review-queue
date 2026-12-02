@@ -104,8 +104,10 @@ export function applySessionEvent(session, event) {
  * @returns {Session}
  */
 export function markSeen(session, id) {
-  const seen = session.seen ?? [];
-  return seen.includes(id) ? session : { ...session, seen: [...seen, id] };
+  if (session.seen === null || session.seen.includes(id)) {
+    return session;
+  }
+  return { ...session, seen: [...session.seen, id] };
 }
 
 /**
