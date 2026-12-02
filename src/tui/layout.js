@@ -230,6 +230,8 @@ export function keepSelection(previousIds, ids, selectedId) {
 
 /**
  * Smallest scroll change that leaves both lines of the selection visible.
+ * Scrolling up to the first pull request of a group also shows the group
+ * header, when it fits.
  * @param {ListLine[]} list
  * @param {string|null} selectedId
  * @param {number} scrollTop
@@ -243,7 +245,8 @@ export function scrollToShow(list, selectedId, scrollTop, listHeight) {
   }
   const last = list.findLastIndex((line) => line.id === selectedId);
   if (first < scrollTop) {
-    return first;
+    const showHeader = first > 0 && list[first - 1].id === null && last - first + 2 <= listHeight;
+    return showHeader ? first - 1 : first;
   }
   if (last >= scrollTop + listHeight) {
     return Math.max(0, last - listHeight + 1);

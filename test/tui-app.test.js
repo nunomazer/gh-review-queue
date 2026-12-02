@@ -257,7 +257,8 @@ test('enter opens the selected pull request; arrows move the selection', async (
   assert.equal(app.rowOf('#20 '), 27);
   app.input(key.home);
   assert.equal(app.selectedNumber(), 1);
-  assert.equal(app.rowOf('#1 '), 1);
+  assert.equal(app.lines()[1], 'repo-a (20)');
+  assert.equal(app.rowOf('#1 '), 2);
   app.input('x', 'Q', key.enter);
   assert.deepEqual(app.opened, ['https://github.com/acme/repo-a/pull/2', 'https://github.com/acme/repo-a/pull/1']);
   app.input('q');

@@ -270,8 +270,16 @@ test('scrollToShow keeps both lines of the selection visible', () => {
   assert.equal(scrollToShow(list, 'a', 0, 4), 0);
   assert.equal(scrollToShow(list, 'c', 0, 4), 3);
   assert.equal(scrollToShow(list, 'b', 3, 4), 3);
-  assert.equal(scrollToShow(list, 'a', 4, 4), 1);
+  assert.equal(scrollToShow(list, 'a', 4, 4), 0);
+  assert.equal(scrollToShow(list, 'b', 5, 4), 3);
   assert.equal(scrollToShow(list, null, 2, 4), 2);
+});
+
+test('scrollToShow shows the group header when scrolling up to the first pull request of a group', () => {
+  const list = [null, 'a', 'a', null, 'b', 'b', 'c', 'c'].map((id) => ({ text: '', id }));
+  assert.equal(scrollToShow(list, 'b', 6, 4), 3);
+  assert.equal(scrollToShow(list, 'c', 7, 4), 6);
+  assert.equal(scrollToShow(list, 'b', 6, 2), 4);
 });
 
 test('clampScroll after the list shrinks or the terminal resizes', () => {
