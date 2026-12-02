@@ -104,8 +104,9 @@ function fakeTimers() {
 }
 
 function frameLines(write) {
-  assert.ok(write.startsWith('\x1b[H') && write.endsWith('\x1b[K\x1b[J'), 'a frame');
-  return write.slice('\x1b[H'.length, -'\x1b[K\x1b[J'.length).split('\x1b[K\r\n');
+  const rows = write.slice('\x1b[H'.length).split('\r\n');
+  assert.ok(rows.every((row) => row.startsWith('\x1b[K')), 'every row is erased before it is drawn');
+  return rows.map((row) => row.slice('\x1b[K'.length));
 }
 
 function start({ options: optionOverrides = {}, hub = fakeHub(), ...deps } = {}) {
@@ -382,8 +383,25 @@ test('screen.draw writes one frame without a trailing newline', () => {
   stdout.rows = undefined;
   const screen = createScreen({ stdin, stdout });
   assert.deepEqual(screen.size(), { width: 80, height: 24 });
-  screen.draw(['one', 'two']);
-  assert.deepEqual(stdout.writes, ['\x1b[Hone\x1b[K\r\ntwo\x1b[K\x1b[J']);
+  screen.draw(['ab', 'cd']);
+  assert.deepEqual(stdout.writes, ['\x1b[H\x1b[Kab\r\n\x1b[Kcd']);
+});
+
+test('a line that fills the width is not followed by an erase', () => {
+  const stdout = fakeStdout(10, 2);
+  const screen = createScreen({ stdin: fakeStdin(), stdout });
+  const full = 'abcdefghi✓';
+  screen.draw([full, 'short']);
+  assert.equal(stdout.writes.length, 1);
+  const [frame] = stdout.writes;
+  const afterFull = frame.slice(frame.indexOf(full) + full.length);
+  assert.ok(!afterFull.includes('\x1b[K\r\n') && !afterFull.startsWith('\x1b[K'));
+  assert.ok(!afterFull.includes('\x1b[J'));
+  assert.equal(afterFull, '\r\n\x1b[Kshort');
+  screen.draw([full, full]);
+  const last = stdout.writes[1];
+  assert.ok(last.endsWith(full));
+  assert.ok(!last.includes('\x1b[J'));
 });
 
 test('screen enters and leaves the terminal modes once', () => {

@@ -8,7 +8,8 @@ const DEFAULT_HEIGHT = 24;
  * @typedef {object} Screen
  * @property {() => void} enter Raw input, alternate screen, hidden cursor and mouse reporting.
  * @property {() => void} leave Restores the terminal; does nothing unless entered and not yet left.
- * @property {(lines: string[]) => void} draw Writes a whole frame from the top-left corner in one write.
+ * @property {(lines: string[]) => void} draw Writes a whole frame from the top-left corner in one write,
+ *   erasing each row before drawing it; expects exactly one line per terminal row.
  * @property {() => {width: number, height: number}} size
  */
 
@@ -39,7 +40,7 @@ export function createScreen({ stdin, stdout }) {
       stdin.pause();
     },
     draw(lines) {
-      stdout.write(`\x1b[H${lines.join('\x1b[K\r\n')}\x1b[K\x1b[J`);
+      stdout.write(`\x1b[H${lines.map((line) => `\x1b[K${line}`).join('\r\n')}`);
     },
     size() {
       return { width: stdout.columns || DEFAULT_WIDTH, height: stdout.rows || DEFAULT_HEIGHT };
