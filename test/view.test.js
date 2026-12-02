@@ -177,3 +177,12 @@ test('the unreviewed filter combines with the state filter', () => {
   ];
   assert.deepEqual(keys(buildView(entries, prefs({ unreviewed: true, states: ['awaiting_review'] }), null, NOW)), ['repo-a#2']);
 });
+
+test('a partial approval under a required-review rule hides the pull request', () => {
+  const required = (id, number, reviews) => entry({
+    id, key: `repo-a#${number}`, number, reviews, reviewDecision: 'REVIEW_REQUIRED', pendingReviewers: [user('ana')],
+  });
+  const entries = [required('A', 1, []), required('B', 2, [review('bob', 'APPROVED', T0)])];
+  assert.deepEqual(keys(buildView(entries, prefs({ states: ['awaiting_review'] }), null, NOW)), ['repo-a#1', 'repo-a#2']);
+  assert.deepEqual(keys(buildView(entries, prefs({ states: ['awaiting_review'], unreviewed: true }), null, NOW)), ['repo-a#1']);
+});

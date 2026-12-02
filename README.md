@@ -63,7 +63,7 @@ See [Terminal panel](#terminal-panel).
 
 Use only one of `--myqueue` and `--reviewer`. `--port` and `--no-open` do not apply.
 
-A state hidden by `--state` neither marks a pull request as new nor triggers `--notify`. To keep from missing review requests, run a `--myqueue --notify` panel without `--state`.
+A state hidden by `--state`, or a pull request hidden by `--unreviewed`, neither marks a pull request as new nor triggers `--notify`. To keep from missing review requests, run a `--myqueue --notify` panel without `--state` and `--unreviewed`.
 
 | Key | Action |
 |---|---|
