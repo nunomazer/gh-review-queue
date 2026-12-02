@@ -1,12 +1,13 @@
-export const ENTER_SEQUENCE = '\x1b[?1049h\x1b[?25l\x1b[?1000h\x1b[?1006h';
-export const LEAVE_SEQUENCE = '\x1b[?1000l\x1b[?1006l\x1b[?25h\x1b[?1049l';
+export const ENTER_SEQUENCE = '\x1b[?1049h\x1b[?25l\x1b[?1000h\x1b[?1006h\x1b[?7l';
+export const LEAVE_SEQUENCE = '\x1b[?7h\x1b[?1000l\x1b[?1006l\x1b[?25h\x1b[?1049l';
 
 const DEFAULT_WIDTH = 80;
 const DEFAULT_HEIGHT = 24;
 
 /**
  * @typedef {object} Screen
- * @property {() => void} enter Raw input, alternate screen, hidden cursor and mouse reporting.
+ * @property {() => void} enter Raw input, alternate screen, hidden cursor, mouse reporting and no autowrap,
+ *   so a line wider than the terminal is clipped instead of wrapping.
  * @property {() => void} leave Restores the terminal; does nothing unless entered and not yet left.
  * @property {(lines: string[]) => void} draw Writes a whole frame from the top-left corner in one write,
  *   erasing each row before drawing it; expects exactly one line per terminal row.

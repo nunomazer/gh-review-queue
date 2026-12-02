@@ -418,7 +418,7 @@ test('screen enters and leaves the terminal modes once', () => {
   screen.leave();
   assert.deepEqual(stdout.writes, [ENTER_SEQUENCE, LEAVE_SEQUENCE]);
   assert.deepEqual(stdin.calls, [['setRawMode', true], ['setEncoding', 'utf8'], ['resume'], ['setRawMode', false], ['pause']]);
-  assert.equal(ENTER_SEQUENCE, '\x1b[?1049h\x1b[?25l\x1b[?1000h\x1b[?1006h');
-  assert.equal(LEAVE_SEQUENCE, '\x1b[?1000l\x1b[?1006l\x1b[?25h\x1b[?1049l');
+  assert.equal(ENTER_SEQUENCE, '\x1b[?1049h\x1b[?25l\x1b[?1000h\x1b[?1006h\x1b[?7l');
+  assert.equal(LEAVE_SEQUENCE, '\x1b[?7h\x1b[?1000l\x1b[?1006l\x1b[?25h\x1b[?1049l');
   assert.deepEqual(screen.size(), { width: 100, height: 30 });
 });
