@@ -61,7 +61,11 @@ export function createDesktopNotifier({ platform, spawn, bell }) {
       };
       for (const { title, body } of messages) {
         const { command, args } = notificationCommand(platform, title, body);
-        spawn(command, args, { stdio: 'ignore' }).on('error', fallBack);
+        try {
+          spawn(command, args, { stdio: 'ignore' }).on('error', fallBack);
+        } catch {
+          fallBack();
+        }
       }
     },
   };

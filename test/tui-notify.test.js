@@ -74,3 +74,18 @@ test('notify does nothing for an empty list', () => {
   createDesktopNotifier({ platform: 'linux', spawn, bell: () => { bells += 1; } }).notify([]);
   assert.equal(bells, 0);
 });
+
+test('notify falls back to the bell when spawn throws', () => {
+  let bells = 0;
+  let calls = 0;
+  const spawn = () => {
+    calls += 1;
+    throw new Error('spawn EINVAL');
+  };
+  const notifier = createDesktopNotifier({ platform: 'linux', spawn, bell: () => { bells += 1; } });
+  notifier.notify(messages);
+  assert.equal(bells, 1);
+  notifier.notify(messages);
+  assert.equal(bells, 2);
+  assert.equal(calls, 3);
+});
