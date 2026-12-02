@@ -194,6 +194,22 @@ test('renderScreen fills exactly the terminal height', () => {
   assert.equal(scrolled.hitIds[2], null);
 });
 
+test('a cut header keeps the update time and the new count at its right end', () => {
+  const long = { org: 'acme-corp', filters: ['reviewer: some-user'], intervalMin: 5, updatedText: 'updated 40 s ago', newCount: 2 };
+  for (const width of [60, 80]) {
+    const top = strip(screen({ width, header: long }).lines[0]);
+    assert.ok(displayWidth(top) <= width, top);
+    assert.ok(top.startsWith('Review queue · acme-corp'), top);
+    assert.ok(top.endsWith('… · updated 40 s ago · 2 new'), top);
+  }
+  const full = strip(screen({ width: 100, header: long }).lines[0]);
+  assert.equal(full, 'Review queue · acme-corp · reviewer: some-user · every 5 min · updated 40 s ago · 2 new');
+
+  const tight = strip(screen({ width: 50, header: { ...long, updatedText: `updated ${'9'.repeat(40)} s ago` } }).lines[0]);
+  assert.ok(displayWidth(tight) <= 50, tight);
+  assert.ok(tight.endsWith('… · 2 new'), tight);
+});
+
 test('renderScreen shows the size message below 50×8', () => {
   for (const [width, height] of [[49, 24], [80, 7]]) {
     const out = screen({ width, height, list: listLines(view([row()]), opts) });

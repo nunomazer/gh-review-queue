@@ -129,17 +129,20 @@ export function listLines(view, { width, color, selectedId }) {
 }
 
 /**
+ * Header cut to the width from the left part (org, filters, interval) first,
+ * so the update time and the new count stay at the right end; when even they
+ * do not fit, the new count is kept and the update time dropped.
  * @param {{org: string, filters: string[], intervalMin: number, updatedText: string|null, newCount: number}} header
+ * @param {number} width
  * @returns {string}
  */
-function headerText(header) {
-  return [
-    `Review queue${SEPARATOR}${header.org}`,
-    ...header.filters,
-    `every ${header.intervalMin} min`,
-    ...(header.updatedText ? [header.updatedText] : []),
-    ...(header.newCount > 0 ? [`${header.newCount} new`] : []),
-  ].join(SEPARATOR);
+function headerText(header, width) {
+  const left = sanitize([`Review queue${SEPARATOR}${header.org}`, ...header.filters, `every ${header.intervalMin} min`].join(SEPARATOR));
+  const newText = header.newCount > 0 ? `${header.newCount} new` : null;
+  const tail = [[header.updatedText, newText], [newText]]
+    .map((parts) => sanitize(parts.filter(Boolean).map((part) => `${SEPARATOR}${part}`).join('')))
+    .find((text) => displayWidth(text) < width) ?? '';
+  return truncate(left, width - displayWidth(tail)) + tail;
 }
 
 /**
@@ -154,7 +157,7 @@ export function renderScreen({ width, height, color, header, progress, notice, l
     lines[0] = styled([{ text: SMALL_TEXT }], width, { color });
     return { lines, hitIds: Array.from({ length: height }, () => null), listHeight: 0 };
   }
-  const lines = [styled([{ text: headerText(header), style: 'bold' }], width, { color })];
+  const lines = [styled([{ text: headerText(header, width), style: 'bold' }], width, { color })];
   if (progress) {
     lines.push(styled([{ text: `⟳ ${progress}`, style: 'cyan' }], width, { color }));
   }
