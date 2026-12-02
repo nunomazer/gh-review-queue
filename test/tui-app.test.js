@@ -28,6 +28,7 @@ const key = {
   up: '\x1b[A', down: '\x1b[B', home: '\x1b[H', end: '\x1b[F', pageDown: '\x1b[6~', enter: '\r', ctrlC: '\x03',
 };
 const mouse = (code, row, final = 'M') => `\x1b[<${code};5;${row + 1}${final}`;
+const click = (row) => [mouse(0, row), mouse(0, row, 'm')];
 
 function fakeStdin() {
   const stdin = new EventEmitter();
@@ -220,7 +221,7 @@ test('an exception in a handler restores the terminal and rejects', async () => 
 test('a single click selects without opening', async () => {
   const app = start();
   app.emit(done(prs(3)));
-  app.input(mouse(0, app.rowOf('#2 ')));
+  app.input(...click(app.rowOf('#2 ')));
   assert.deepEqual(app.opened, []);
   assert.equal(app.selectedNumber(), 2);
   app.input('q');
@@ -235,17 +236,17 @@ test('a double click opens the pull request and clears its new mark', async () =
   assert.ok(app.lines()[0].endsWith(' · 2 new'));
   const row = app.rowOf('#2 ');
   assert.match(app.lines()[row + 1], /new$/);
-  app.input(mouse(0, row, 'm'), mouse(2, row));
-  app.input(mouse(0, row));
+  app.input(mouse(2, row), mouse(2, row, 'm'));
+  app.input(...click(row));
   assert.deepEqual(app.opened, []);
   app.clock.now += 300;
-  app.input(mouse(0, row));
+  app.input(...click(row));
   assert.deepEqual(app.opened, ['https://github.com/acme/repo-a/pull/2']);
   assert.equal(app.selectedNumber(), 2);
   assert.ok(app.lines()[0].endsWith(' · 1 new'));
   assert.doesNotMatch(app.lines()[app.rowOf('#2 ') + 1], /new$/);
-  app.input(mouse(0, app.rowOf('#3 ')));
-  app.input(mouse(0, app.rowOf('#3 ')));
+  app.input(...click(app.rowOf('#3 ')));
+  app.input(...click(app.rowOf('#3 ')));
   assert.equal(app.opened.length, 1);
   app.input('q');
   assert.equal(await app.result, 0);
@@ -255,21 +256,68 @@ test('two clicks too far apart do not open', () => {
   const app = start();
   app.emit(done(prs(3)));
   const row = app.rowOf('#2 ');
-  app.input(mouse(0, row));
+  app.input(...click(row));
   app.clock.now += 500;
-  app.input(mouse(0, row));
+  app.input(...click(row));
   assert.deepEqual(app.opened, []);
   app.clock.now += 100;
-  app.input(mouse(0, row));
+  app.input(...click(row));
   assert.deepEqual(app.opened, ['https://github.com/acme/repo-a/pull/2']);
+});
+
+test('a triple click opens once', () => {
+  const app = start();
+  app.emit(done(prs(3)));
+  const row = app.rowOf('#2 ');
+  app.input(...click(row));
+  app.clock.now += 100;
+  app.input(...click(row));
+  app.clock.now += 100;
+  app.input(...click(row));
+  assert.deepEqual(app.opened, ['https://github.com/acme/repo-a/pull/2']);
+});
+
+test('the double click window includes 400 ms', () => {
+  const app = start();
+  app.emit(done(prs(3)));
+  const row = app.rowOf('#2 ');
+  app.input(...click(row));
+  app.clock.now += 400;
+  app.input(...click(row));
+  assert.deepEqual(app.opened, ['https://github.com/acme/repo-a/pull/2']);
+
+  const late = start();
+  late.emit(done(prs(3)));
+  late.input(...click(row));
+  late.clock.now += 401;
+  late.input(...click(row));
+  assert.deepEqual(late.opened, []);
+});
+
+test('a double click on a pull request cut at the top opens it', () => {
+  const app = start();
+  app.stdout.rows = 13;
+  const grouped = ['a', 'b', 'c'].flatMap((repo, group) => [1, 2, 3].map((n) => (
+    pr(group * 10 + n, { repo: `repo-${repo}`, url: `https://github.com/acme/repo-${repo}/pull/${group * 10 + n}` })
+  )));
+  app.emit(done(grouped));
+  app.input(key.end);
+  app.input(mouse(64, 5), mouse(64, 5));
+  const row = 2;
+  assert.ok(app.lines()[row].startsWith('    Awaiting review'));
+  assert.ok(app.lines()[row + 2].startsWith('  #12 '));
+  app.input(...click(row));
+  app.clock.now += 150;
+  app.input(...click(row));
+  assert.deepEqual(app.opened, ['https://github.com/acme/repo-b/pull/11']);
 });
 
 test('clicks on two pull requests do not open', () => {
   const app = start();
   app.emit(done(prs(3)));
-  app.input(mouse(0, app.rowOf('#2 ')));
+  app.input(...click(app.rowOf('#2 ')));
   app.clock.now += 100;
-  app.input(mouse(0, app.rowOf('#3 ')));
+  app.input(...click(app.rowOf('#3 ')));
   assert.deepEqual(app.opened, []);
   assert.equal(app.selectedNumber(), 3);
 });
@@ -279,14 +327,14 @@ test('clicking a line without a pull request resets the double click', () => {
     const app = start();
     app.emit(done(prs(3)));
     const row = app.rowOf('#2 ');
-    app.input(mouse(0, row));
+    app.input(...click(row));
     const other = target === '' ? app.lines().findIndex((line, index) => line === '' && index > 2 && index < row) : app.rowOf(target);
     assert.ok(other >= 0);
     app.clock.now += 50;
-    app.input(mouse(0, other));
+    app.input(...click(other));
     assert.equal(app.selectedNumber(), 2);
     app.clock.now += 50;
-    app.input(mouse(0, row));
+    app.input(...click(row));
     assert.deepEqual(app.opened, []);
   }
 });
@@ -295,12 +343,12 @@ test('a double click counts the same pull request across a redraw', () => {
   const app = start();
   app.emit(done(prs(3)));
   const before = app.rowOf('#2 ');
-  app.input(mouse(0, before));
+  app.input(...click(before));
   app.emit(done([pr(0), ...prs(3)]));
   const after = app.rowOf('#2 ');
   assert.notEqual(after, before);
   app.clock.now += 200;
-  app.input(mouse(0, after));
+  app.input(...click(after));
   assert.deepEqual(app.opened, ['https://github.com/acme/repo-a/pull/2']);
 });
 

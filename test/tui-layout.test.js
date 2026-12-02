@@ -263,8 +263,13 @@ test('renderScreen draws a rule under the header', () => {
   assert.equal(full.listHeight, 19);
 });
 
-test('the footer is cut with an ellipsis below 55 columns', () => {
-  assert.equal(strip(screen().lines[23]), '↑↓ select · Enter/double-click open · r refresh · q quit');
+test('the footer is cut with an ellipsis below 56 columns', () => {
+  const footer = '↑↓ select · Enter/double-click open · r refresh · q quit';
+  assert.equal(strip(screen().lines[23]), footer);
+  assert.equal(strip(screen({ width: 56 }).lines[23]), footer);
+  const tight = strip(screen({ width: 55 }).lines[23]);
+  assert.equal(displayWidth(tight), 55);
+  assert.ok(tight.endsWith('…'));
   const narrow = strip(screen({ width: 50 }).lines[23]);
   assert.equal(displayWidth(narrow), 50);
   assert.ok(narrow.endsWith('…'));
