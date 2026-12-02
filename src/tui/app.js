@@ -14,7 +14,7 @@ const GITHUB_URL_PREFIX = 'https://github.com/';
 const LOADING_TEXT = 'Loading…';
 const EMPTY_TEXT = 'No open pull requests match these filters.';
 const EXIT_KEYS = new Set(['q', 'ctrl-c']);
-const EXIT_SIGNALS = ['SIGTERM', 'SIGHUP'];
+const EXIT_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 const MOVES = new Map([
   ['up', 'up'],
   ['k', 'up'],

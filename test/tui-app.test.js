@@ -184,9 +184,10 @@ test('enters the screen, subscribes, and restores the terminal on q', async () =
   assert.equal(await app.result, 0);
 });
 
-test('ctrl-c, SIGTERM and SIGHUP restore the terminal once and exit 0', async () => {
+test('ctrl-c, SIGINT, SIGTERM and SIGHUP restore the terminal once and exit 0', async () => {
   const ways = [
     (app) => app.input(key.ctrlC),
+    (app) => app.signals.emit('SIGINT'),
     (app) => app.signals.emit('SIGTERM'),
     (app) => app.signals.emit('SIGHUP'),
   ];
@@ -194,14 +195,16 @@ test('ctrl-c, SIGTERM and SIGHUP restore the terminal once and exit 0', async ()
     const app = start();
     app.emit(done(prs(1)));
     leave(app);
+    assert.equal(app.leaveCount(), 1);
     app.input('q');
     app.signals.emit('SIGTERM');
+    app.signals.emit('SIGINT');
     assert.equal(app.leaveCount(), 1);
     assert.equal(await app.result, 0);
     assert.equal(app.hub.subscriptions[0].active, false);
     assert.equal(app.timers.timeouts.size + app.timers.intervals.size, 0);
     assert.equal(app.stdin.listenerCount('data') + app.stdout.listenerCount('resize'), 0);
-    assert.equal(app.signals.listenerCount('SIGTERM') + app.signals.listenerCount('SIGHUP'), 0);
+    assert.equal(['SIGINT', 'SIGTERM', 'SIGHUP'].reduce((count, name) => count + app.signals.listenerCount(name), 0), 0);
   }
 });
 
