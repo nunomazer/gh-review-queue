@@ -51,7 +51,7 @@ function buildMergeStateQuery(ids) {
     }
   }
   const list = ids.map((id) => `"${id}"`).join(', ');
-  return `query { rateLimit { cost remaining } nodes(ids: [${list}]) { ... on PullRequest { id mergeStateStatus } } }`;
+  return `query { rateLimit { cost remaining } nodes(ids: [${list}]) { ... on PullRequest { id mergeStateStatus reviewThreads(first: 100) { nodes { isResolved } } } } }`;
 }
 
 function toPendingReviewer(reviewer) {
@@ -93,6 +93,7 @@ export function normalizePr(node, { owner, repo }) {
     reviewDecision: node.reviewDecision ?? null,
     mergeable: node.mergeable,
     mergeState: null,
+    openConversations: null,
     ci: node.commits.nodes[0]?.commit.statusCheckRollup?.state ?? null,
   };
 }
@@ -250,7 +251,10 @@ export function createGithubClient({ runGh = defaultRunGh } = {}) {
         const data = await graphql(['api', 'graphql', '-f', `query=${buildMergeStateQuery(batch.map((pr) => pr.id))}`]);
         for (const node of data.nodes) {
           if (node?.id && byId.has(node.id)) {
-            byId.get(node.id).mergeState = node.mergeStateStatus ?? null;
+            const pr = byId.get(node.id);
+            pr.mergeState = node.mergeStateStatus ?? null;
+            const threads = node.reviewThreads?.nodes;
+            pr.openConversations = threads ? threads.filter((thread) => !thread.isResolved).length : null;
           }
         }
         stats.cost += data.rateLimit.cost;

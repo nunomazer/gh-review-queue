@@ -29,6 +29,7 @@
  * @property {'APPROVED'|'CHANGES_REQUESTED'|'REVIEW_REQUIRED'|null} reviewDecision Null when the base branch has no required-review rule.
  * @property {'MERGEABLE'|'CONFLICTING'|'UNKNOWN'} mergeable
  * @property {'CLEAN'|'BLOCKED'|'BEHIND'|'DIRTY'|'UNSTABLE'|'HAS_HOOKS'|'UNKNOWN'|'DRAFT'|null} mergeState Null when not fetched.
+ * @property {number|null} openConversations Unresolved review threads among the first 100; null when not fetched.
  * @property {'SUCCESS'|'FAILURE'|'ERROR'|'PENDING'|'EXPECTED'|null} ci Null when the head commit has no checks.
  */
 

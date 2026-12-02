@@ -70,6 +70,7 @@ test('normalizePr maps reviewers, reviews, bots, ghost authors and CI with the r
   assert.deepEqual(pr.reviews.map((r) => [r.author, r.isBot]), [['bob', false], ['helper', true], ['ghost', false]]);
   assert.equal(pr.ci, null);
   assert.equal(pr.mergeState, null);
+  assert.equal(pr.openConversations, null);
   assert.equal(pr.reviewDecision, null);
 });
 
@@ -230,4 +231,51 @@ test('listRepos keeps the open PR count and fetchRepo asks only for that many', 
   await createGithubClient({ runGh }).fetchRepo(repos[1]);
   assert.ok(calls[0].join(' ').includes('-F first=3'));
   assert.ok(calls[1].join(' ').includes('-F first=50'));
+});
+
+const threadsReply = (threadsById) => (args) => JSON.stringify({
+  data: {
+    rateLimit: { cost: 1, remaining: 4980 },
+    nodes: idsOf(args).filter((id) => id in threadsById).map((id) => ({
+      id, mergeStateStatus: 'BLOCKED', reviewThreads: threadsById[id],
+    })),
+  },
+});
+const threads = (...resolved) => ({ nodes: resolved.map((isResolved) => ({ isResolved })) });
+
+test('the merge state query asks for review threads', async () => {
+  const { runGh, calls } = fakeRunGh((args) => (isMerge(args) ? mergeReply(args) : prsPage({ nodes: [approvedNode()] })));
+  await createGithubClient({ runGh }).fetchRepo(REPO);
+  assert.ok(queryOf(calls.find(isMerge)).includes('reviewThreads(first: 100) { nodes { isResolved } }'));
+});
+
+test('fetchRepo counts unresolved review threads of merge candidates', async () => {
+  const open = approvedNode();
+  const resolved = approvedNode();
+  const reply = threadsReply({ [open.id]: threads(false, true, false), [resolved.id]: threads(true, true) });
+  const { runGh } = fakeRunGh((args) => (isMerge(args) ? reply(args) : prsPage({ nodes: [open, resolved] })));
+  const { prs } = await createGithubClient({ runGh }).fetchRepo(REPO);
+  const byId = new Map(prs.map((pr) => [pr.id, pr]));
+  assert.equal(byId.get(open.id).openConversations, 2);
+  assert.equal(byId.get(resolved.id).openConversations, 0);
+});
+
+test('only merge candidates get their open conversations', async () => {
+  const candidate = approvedNode();
+  const other = prNode();
+  const reply = threadsReply({ [candidate.id]: threads(false), [other.id]: threads(false) });
+  const { runGh } = fakeRunGh((args) => (isMerge(args) ? reply(args) : prsPage({ nodes: [candidate, other] })));
+  const { prs } = await createGithubClient({ runGh }).fetchRepo(REPO);
+  const byId = new Map(prs.map((pr) => [pr.id, pr]));
+  assert.equal(byId.get(candidate.id).openConversations, 1);
+  assert.equal(byId.get(other.id).openConversations, null);
+});
+
+test('a missing pull request or thread list leaves open conversations unknown', async () => {
+  const absent = approvedNode();
+  const noThreads = approvedNode();
+  const reply = threadsReply({ [noThreads.id]: null });
+  const { runGh } = fakeRunGh((args) => (isMerge(args) ? reply(args) : prsPage({ nodes: [absent, noThreads] })));
+  const { prs } = await createGithubClient({ runGh }).fetchRepo(REPO);
+  assert.ok(prs.every((pr) => pr.openConversations === null));
 });
