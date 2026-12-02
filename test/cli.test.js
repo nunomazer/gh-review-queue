@@ -131,8 +131,8 @@ test('parseCliArgs rejects --myqueue with --reviewer', () => {
 });
 
 test('--no-reviewer is no longer an option', () => {
-  assert.equal(typeof messageOf([...T, '--no-reviewer']), 'string');
-  assert.equal(typeof messageOf(['--org', 'acme', '--no-reviewer']), 'string');
+  assert.match(messageOf([...T, '--no-reviewer']), /Unknown option '--no-reviewer'/);
+  assert.match(messageOf(['--org', 'acme', '--no-reviewer']), /Unknown option '--no-reviewer'/);
 });
 
 test('--state maps values to states in display order', () => {

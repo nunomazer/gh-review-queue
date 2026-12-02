@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makePr } from './helpers.js';
+import { STATES } from '../public/lib/view.js';
 import {
   applySessionEvent, beginSessionRefresh, createSession, effectivePrefs, filterSummary, markSeen, sessionView,
 } from '../src/tui/session.js';
@@ -114,7 +115,8 @@ test('filterSummary describes the state filter', () => {
 });
 
 test('a hidden state neither marks nor notifies', () => {
-  const session = feed(createSession(options({ states: ['awaiting_review'] })), done([forSam()]));
+  const events = (states) => feed(createSession(options({ states })), done([forSam()]));
+  const session = events(['awaiting_review']);
   const changes = forSam({
     id: 'PR_2', number: 2, key: 'repo-a#2',
     reviews: [{ author: 'bob', state: 'CHANGES_REQUESTED', submittedAt: '2026-11-05T00:00:00Z', isBot: false }],
@@ -122,4 +124,7 @@ test('a hidden state neither marks nor notifies', () => {
   const result = applySessionEvent(session, done([forSam(), changes]));
   assert.deepEqual(result.notifyIds, []);
   assert.equal(sessionView(result.session, NOW).newCount, 0);
+  const all = applySessionEvent(events([...STATES]), done([forSam(), changes]));
+  assert.deepEqual(all.notifyIds, ['PR_2']);
+  assert.equal(sessionView(all.session, NOW).newCount, 1);
 });

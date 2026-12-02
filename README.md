@@ -58,6 +58,8 @@ See [Terminal panel](#terminal-panel).
 | `--interval <min>` | `5` | Refresh interval: 1, 2, 5, 10, 15 or 30 minutes |
 | `--notify` | off | Desktop notification when a pull request shown in the panel enters your review queue |
 
+`--state` values: `awaiting` = Awaiting review, `no-reviewer` = No reviewer, `changes` = Changes requested, `blocked` = Approved, blocked, `ready` = Ready to merge.
+
 Use only one of `--myqueue` and `--reviewer`. `--port` and `--no-open` do not apply.
 
 A state hidden by `--state` neither marks a pull request as new nor triggers `--notify`. To keep from missing review requests, run a `--myqueue --notify` panel without `--state`.
