@@ -347,6 +347,42 @@ test('notifications go out only with --notify', async () => {
   }
 });
 
+test('hub events that arrive before the next draw produce one frame', async () => {
+  const app = start();
+  const frames = () => app.stdout.writes.filter((write) => write.startsWith('\x1b[H')).length;
+  const before = frames();
+  app.emit(
+    viewer,
+    { type: 'progress', message: 'Loading repo-a (1 of 2)…' },
+    { type: 'repo', repo: 'repo-a', prs: [pr(1)] },
+    { type: 'progress', message: 'Loading repo-b (2 of 2)…' },
+  );
+  assert.equal(frames(), before + 1);
+  assert.equal(app.lines()[1], '⟳ Loading repo-b (2 of 2)…');
+  assert.ok(app.rowOf('#1 ') > 0);
+  app.input('q');
+  assert.equal(await app.result, 0);
+});
+
+test('a first refresh that fails leaves the baseline to the next one that completes', async () => {
+  const app = start({ options: { notify: true } });
+  app.emit({ type: 'error', error: { kind: 'transient', message: 'timeout' } });
+  assert.ok(app.lines().includes('GitHub did not respond.'));
+  assert.equal(app.rowOf('#1 '), -1);
+  app.fireTimeout();
+  app.emit(viewer, done([pr(1), pr(2)]));
+  assert.equal(app.lines()[0], 'Review queue · acme · every 5 min · updated 40 s ago');
+  assert.ok(app.rowOf('#1 ') > 0 && app.rowOf('#2 ') > 0);
+  assert.ok(!app.lines().some((line) => line.endsWith('new')));
+  assert.deepEqual(app.notified, []);
+  app.fireTimeout();
+  app.emit(done([pr(1), pr(2), pr(3)]));
+  assert.ok(app.lines()[0].endsWith(' · 1 new'));
+  assert.deepEqual(app.notified, [[{ title: 'Review requested', body: 'repo-a#3 · Title' }]]);
+  app.input('q');
+  assert.equal(await app.result, 0);
+});
+
 test('the screen is redrawn on resize', async () => {
   const app = start();
   app.emit(done(prs(1)));
