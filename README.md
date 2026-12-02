@@ -43,7 +43,7 @@ See [Terminal panel](#terminal-panel).
 
 ## Terminal panel
 
-`--terminal` shows the same queue in the terminal, as a full-screen panel. It needs an interactive terminal of at least 50×8 characters.
+`--terminal` shows the same queue in the terminal, as a full-screen panel. It needs an interactive terminal. Below 50×8 characters it shows only the notice `Terminal too small (50×8 minimum).`
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -56,7 +56,7 @@ See [Terminal panel](#terminal-panel).
 | `--sort oldest\|newest\|repo` | `oldest` | Sort order |
 | `--list` | off | One list instead of groups by repository |
 | `--interval <min>` | `5` | Refresh interval: 1, 2, 5, 10, 15 or 30 minutes |
-| `--notify` | off | Desktop notification when a pull request enters the queue |
+| `--notify` | off | Desktop notification when a pull request shown in the panel enters your review queue |
 
 Use only one of `--myqueue`, `--reviewer` and `--no-reviewer`. `--port` and `--no-open` do not apply.
 
@@ -74,8 +74,8 @@ Notes:
 - Each panel is its own process and refreshes on its own. Two panels cost twice the GraphQL points per interval (see [Limits](#limits)).
 - Mouse capture is on. To select text, hold a modifier (Shift in most terminals). In tmux, mouse events only arrive with `set -g mouse on`; the keyboard always works.
 - A click that only focuses an unfocused pane can also open a pull request, in terminals that pass that click to the app.
-- `new` marks pull requests that entered the panel's view since the panel started. It lives in memory only and covers only the panel's own filters. The first refresh sets the baseline, so nothing is new at start. Opening a pull request clears its mark.
-- `--notify` uses `notify-send` on Linux and `osascript` on macOS. On other systems, or when the command is missing, the terminal bell rings instead. Only the panel started with `--notify` notifies, and the first refresh never does.
+- `new` marks pull requests that entered your review queue after the panel started, as on the page: a pending review request to you. Review requests to a team are not counted as yours. Only pull requests the panel shows are marked and counted in the header. The marks live in memory only. The first refresh that completes sets the baseline, so nothing is new at start. Opening a pull request clears its mark.
+- `--notify` sends, at the end of each refresh, one desktop notification per pull request shown in the panel that entered your review queue since the previous refresh. It uses `notify-send` on Linux and `osascript` on macOS. On other systems, or when the command is missing, the terminal bell rings instead. Only the panel started with `--notify` notifies, and the refresh that sets the baseline never does.
 - Set `NO_COLOR` to turn colors off.
 - At startup only an authentication error or an unknown organization stops the command. A network error shows a notice, and the panel tries again at the next interval.
 
