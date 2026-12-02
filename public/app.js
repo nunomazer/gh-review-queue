@@ -1,5 +1,5 @@
 import { derivePrState } from './lib/state.js';
-import { buildView } from './lib/view.js';
+import { buildView, STATES } from './lib/view.js';
 import { loadPrefs, savePrefs, INTERVAL_OPTIONS_MIN } from './lib/prefs.js';
 import { reconcileDone, notificationFor } from './lib/notify.js';
 import { STATE_LABELS, REASON_LABELS, CI_LABELS, formatShortAge, problemText } from './lib/messages.js';
@@ -183,7 +183,7 @@ function render() {
   $('refresh').disabled = refreshing;
   renderProgress();
 
-  fillSelect($('f-reviewer'), [{ value: '__all__', label: 'All' }, { value: '__none__', label: '(no reviewer)' }, ...view.options.reviewers], prefs.reviewer);
+  fillSelect($('f-reviewer'), [{ value: '__all__', label: 'All' }, ...view.options.reviewers], prefs.reviewer);
   fillSelect($('f-author'), [{ value: '__all__', label: 'All' }, ...view.options.authors.map((a) => ({ value: a, label: a }))], prefs.author);
   fillSelect($('f-repo'), [{ value: '__all__', label: 'All' }, ...view.options.repos.map((r) => ({ value: r, label: r }))], prefs.repo);
   $('sort').value = prefs.sort;
@@ -324,6 +324,19 @@ function bindControls() {
       render();
     });
   }
+  const stateBoxes = new Map();
+  $('f-states').replaceChildren(...STATES.map((state) => {
+    const box = el('input');
+    box.type = 'checkbox';
+    box.checked = prefs.states.includes(state);
+    box.addEventListener('change', () => {
+      prefs.states = STATES.filter((candidate) => stateBoxes.get(candidate).checked);
+      persist();
+      render();
+    });
+    stateBoxes.set(state, box);
+    return el('label', { className: 'check' }, [box, document.createTextNode(` ${STATE_LABELS[state]}`)]);
+  }));
   $('view').addEventListener('change', (event) => {
     prefs.group = event.target.value === 'repo';
     persist();

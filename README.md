@@ -104,7 +104,7 @@ Approval follows GitHub when the base branch has a required-review rule. Without
 | Blocked by GitHub | Branch protection or rulesets block the merge |
 | Mergeability pending | GitHub has not finished computing mergeability |
 
-Filters: reviewer (including teams and `(no reviewer)`), author and repository. `My queue` selects your own login. Sort by oldest, newest or repository. `View` shows the pull requests grouped by repository or as one list; in the list each card carries its repository name. The refresh interval (1 to 30 minutes, default 5), the view and the filters are remembered by your browser.
+Filters: reviewer (including teams), author, repository and state (one checkbox for each of the five states, all shown by default). `My queue` selects your own login. Sort by oldest, newest or repository. `View` shows the pull requests grouped by repository or as one list; in the list each card carries its repository name. The refresh interval (1 to 30 minutes, default 5), the view and the filters are remembered by your browser.
 
 ## Refreshing
 

@@ -87,6 +87,8 @@ button:disabled { cursor: default; opacity: .5; }
 .field { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 .field select { color: var(--fg); max-width: 220px; }
 .check { cursor: pointer; }
+.states { flex-basis: 100%; }
+.state-options { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; color: var(--fg); }
 
 .banner {
   background: var(--banner-bg);
