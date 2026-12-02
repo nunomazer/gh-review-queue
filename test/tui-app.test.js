@@ -251,7 +251,7 @@ test('enter opens the selected pull request; arrows move the selection', async (
   app.input(key.up);
   assert.equal(app.selectedNumber(), 2);
   app.input(key.pageDown);
-  assert.equal(app.selectedNumber(), 15);
+  assert.equal(app.selectedNumber(), 11);
   app.input(key.end);
   assert.equal(app.selectedNumber(), 20);
   assert.equal(app.rowOf('#20 '), 27);

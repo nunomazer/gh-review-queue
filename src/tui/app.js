@@ -231,7 +231,7 @@ export function runTerminal({
     }
     const move = MOVES.get(event.name);
     if (move) {
-      selectedId = moveSelection(drawn.ids, selectedId, move, Math.max(1, Math.floor(drawn.listHeight / 2)));
+      selectedId = moveSelection(drawn.ids, selectedId, move, Math.max(1, Math.floor(drawn.listHeight / 3)));
       followSelection = true;
       scheduleDraw();
     } else if (event.name === 'enter') {
