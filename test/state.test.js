@@ -65,3 +65,25 @@ test('isMergeCandidate: approval reached and no changes requested', () => {
   assert.equal(isMergeCandidate(makePr({ reviewDecision: 'REVIEW_REQUIRED', reviews: ANA_OK })), false);
   assert.equal(isMergeCandidate(makePr({ reviewDecision: 'APPROVED' })), true);
 });
+
+test('open conversations block a ready pull request', () => {
+  const r = s({ reviews: ANA_OK, openConversations: 2 });
+  assert.equal(r.state, 'approved_blocked'); assert.deepEqual(r.reasons, ['open_conversations']);
+});
+test('resolved conversations keep a pull request ready', () =>
+  assert.equal(s({ reviews: ANA_OK, openConversations: 0 }).state, 'ready'));
+test('unknown open conversations add no reason', () => {
+  assert.equal(s({ reviews: ANA_OK, openConversations: null }).state, 'ready');
+  assert.equal(s({ reviews: ANA_OK }).state, 'ready');
+});
+test('open conversations and a GitHub block show both reasons', () =>
+  assert.deepEqual(
+    s({ reviews: ANA_OK, mergeable: 'CONFLICTING', mergeState: 'BLOCKED', openConversations: 1 }).reasons,
+    ['conflict', 'open_conversations', 'github_blocked'],
+  ));
+test('open conversations do not affect a pull request without approval', () => {
+  const r = s({ openConversations: 3 });
+  assert.equal(r.state, 'no_reviewer'); assert.deepEqual(r.reasons, []);
+  const p = s({ openConversations: 3, pendingReviewers: [{ kind: 'user', name: 'bob' }] });
+  assert.equal(p.state, 'awaiting_review'); assert.deepEqual(p.reasons, []);
+});

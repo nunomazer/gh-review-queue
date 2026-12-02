@@ -106,6 +106,7 @@ Approval follows GitHub when the base branch has a required-review rule. Without
 | CI failing | Checks failed or errored |
 | CI running | Checks are pending or expected |
 | Merge conflict | The branch conflicts with its base |
+| Open conversations | The pull request has at least one unresolved review conversation (outdated conversations count; general comments do not) |
 | Blocked by GitHub | Branch protection or rulesets block the merge |
 | Mergeability pending | GitHub has not finished computing mergeability |
 

@@ -55,6 +55,9 @@ function blockReasons(pr) {
   if (pr.mergeable === 'CONFLICTING' || pr.mergeState === 'DIRTY') {
     reasons.push('conflict');
   }
+  if (pr.openConversations > 0) {
+    reasons.push('open_conversations');
+  }
   if (pr.mergeState === 'BLOCKED' || pr.mergeState === 'BEHIND') {
     reasons.push('github_blocked');
   }

@@ -34,7 +34,7 @@
  */
 
 /**
- * @typedef {'ci_failing'|'ci_running'|'conflict'|'github_blocked'|'merge_unknown'} BlockReason
+ * @typedef {'ci_failing'|'ci_running'|'conflict'|'open_conversations'|'github_blocked'|'merge_unknown'} BlockReason
  */
 
 /**

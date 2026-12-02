@@ -9,6 +9,7 @@ export const REASON_LABELS = {
   ci_failing: 'CI failing',
   ci_running: 'CI running',
   conflict: 'Merge conflict',
+  open_conversations: 'Open conversations',
   github_blocked: 'Blocked by GitHub',
   merge_unknown: 'Mergeability pending',
 };
