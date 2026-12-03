@@ -10,7 +10,7 @@
  * @property {'oldest'|'newest'|'repo'} sort
  * @property {boolean} group
  * @property {string[]} states PR states to show, a subset of STATES.
- * @property {boolean} unreviewed Show only PRs with no approval and no change request, plus PRs whose review of yours was requested again.
+ * @property {boolean} unreviewed Show only PRs with no approval and no change request, plus PRs where your review was requested again after you reviewed them.
  * @property {string[]} seen Node ids of PRs marked as seen.
  */
 

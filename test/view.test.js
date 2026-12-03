@@ -188,13 +188,32 @@ test('a partial approval under a required-review rule hides the pull request', (
 });
 
 const rereview = (o = {}) => entry({
+  author: 'bob',
   reviews: [review('sam', 'CHANGES_REQUESTED', T0), review('ana', 'APPROVED', T0)],
   pendingReviewers: [user('sam')],
   ...o,
 });
 
 test('a review requested again from you shows the pull request under the unreviewed filter', () => {
-  const view = buildView([rereview()], prefs({ unreviewed: true }), 'sam', NOW);
+  const candidate = rereview();
+  assert.equal(candidate.status.state, 'changes_requested');
+  assert.deepEqual(candidate.status.approvedBy, ['ana']);
+  assert.deepEqual(candidate.status.changesBy, ['sam']);
+  const view = buildView([candidate], prefs({ unreviewed: true }), 'sam', NOW);
+  assert.deepEqual(keys(view), ['repo-a#1']);
+});
+
+test('the re-review exception still respects the other filters', () => {
+  const candidate = rereview();
+  assert.deepEqual(keys(buildView([candidate], prefs({ unreviewed: true }), 'sam', NOW)), ['repo-a#1']);
+  assert.equal(buildView([candidate], prefs({ unreviewed: true, states: ['ready'] }), 'sam', NOW).shown, 0);
+  assert.equal(buildView([candidate], prefs({ unreviewed: true, repo: 'repo-b' }), 'sam', NOW).shown, 0);
+});
+
+test('a dismissed review of yours counts as already reviewed', () => {
+  const candidate = rereview({ reviews: [review('sam', 'DISMISSED', T0), review('ana', 'APPROVED', T0)] });
+  assert.deepEqual(candidate.status.approvedBy, ['ana']);
+  const view = buildView([candidate], prefs({ unreviewed: true }), 'sam', NOW);
   assert.deepEqual(keys(view), ['repo-a#1']);
 });
 
