@@ -53,7 +53,7 @@ See [Terminal panel](#terminal-panel).
 | `--author <login>` | all | Only pull requests by this author |
 | `--repo <name>` | all | Only this repository |
 | `--state <list>` | all | Only pull requests in these states: a comma-separated list of `awaiting`, `no-reviewer`, `changes`, `blocked`, `ready` |
-| `--unreviewed` | off | Only pull requests with no approval and no change request; comments do not count |
+| `--unreviewed` | off | Only pull requests with no approval and no change request; comments do not count. A pull request also shows when your review was requested again after you already reviewed it |
 | `--sort oldest\|newest\|repo` | `oldest` | Sort order |
 | `--list` | off | One list instead of groups by repository |
 | `--interval <min>` | `5` | Refresh interval: 1, 2, 5, 10, 15 or 30 minutes |
@@ -63,7 +63,7 @@ See [Terminal panel](#terminal-panel).
 
 Use only one of `--myqueue` and `--reviewer`. `--port` and `--no-open` do not apply.
 
-A state hidden by `--state`, or a pull request hidden by `--unreviewed`, neither marks a pull request as new nor triggers `--notify`. To keep from missing review requests, run a `--myqueue --notify` panel without `--state` and `--unreviewed`.
+A state hidden by `--state`, or a pull request hidden by `--unreviewed` (a re-requested review is not hidden), neither marks a pull request as new nor triggers `--notify`. To keep from missing review requests, run a `--myqueue --notify` panel without `--state` and `--unreviewed`.
 
 | Key | Action |
 |---|---|
@@ -110,7 +110,7 @@ Approval follows GitHub when the base branch has a required-review rule. Without
 | Blocked by GitHub | Branch protection or rulesets block the merge, including a repository that requires resolving conversations |
 | Mergeability pending | GitHub has not finished computing mergeability |
 
-Filters: reviewer (including teams), author, repository and state (one checkbox for each of the five states, all shown by default). The `Only unreviewed` checkbox shows only pull requests with no approval and no change request; comments do not count. `My queue` selects your own login. Sort by oldest, newest or repository. `View` shows the pull requests grouped by repository or as one list; in the list each card carries its repository name. The refresh interval (1 to 30 minutes, default 5), the view and the filters are remembered by your browser.
+Filters: reviewer (including teams), author, repository and state (one checkbox for each of the five states, all shown by default). The `Only unreviewed` checkbox shows only pull requests with no approval and no change request; comments do not count. A pull request also shows when your review was requested again after you already reviewed it. `My queue` selects your own login. Sort by oldest, newest or repository. `View` shows the pull requests grouped by repository or as one list; in the list each card carries its repository name. The refresh interval (1 to 30 minutes, default 5), the view and the filters are remembered by your browser.
 
 ## Refreshing
 

@@ -69,7 +69,7 @@ export function sessionView(session, now) {
     return null;
   }
   const entries = livePrs(live).map((pr) => ({ pr, status: derivePrState(pr) }));
-  const view = buildView(entries, prefs, session.seen === null ? null : live.viewerLogin, now);
+  const view = buildView(entries, prefs, live.viewerLogin, now, { markNew: session.seen !== null });
   const newCount = view.groups.reduce((count, group) => count + group.rows.filter((row) => row.isNew).length, 0);
   return { view, newCount };
 }

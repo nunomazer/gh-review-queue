@@ -169,3 +169,25 @@ test('a pull request that arrives already approved neither marks nor notifies in
   assert.deepEqual(result.notifyIds, []);
   assert.equal(sessionView(result.session, NOW).newCount, 0);
 });
+
+const reviewedBySam = (pending) => forSam({
+  pendingReviewers: pending ? [{ kind: 'user', name: 'sam' }] : [],
+  reviews: [{ author: 'sam', state: 'CHANGES_REQUESTED', submittedAt: '2026-11-02T00:00:00Z' }],
+});
+
+test('a review requested again shows and notifies in the unreviewed panel', () => {
+  const session = feed(createSession(options({ unreviewed: true, notify: true })), done([reviewedBySam(false)]));
+  const result = applySessionEvent(session, done([reviewedBySam(true)]));
+  assert.deepEqual(result.notifyIds, ['PR_1']);
+  const { view, newCount } = sessionView(result.session, NOW);
+  assert.equal(newCount, 1);
+  assert.equal(view.shown, 1);
+});
+
+test('the re-review exception applies before the first refresh ends without new marks', () => {
+  const session = feed(createSession(options({ unreviewed: true })), viewer, repoEvent('repo-a', [reviewedBySam(true)]));
+  const { view, newCount } = sessionView(session, NOW);
+  assert.equal(view.shown, 1);
+  assert.equal(view.groups[0].rows.some((row) => row.isNew), false);
+  assert.equal(newCount, 0);
+});

@@ -10,7 +10,7 @@
  * @property {'oldest'|'newest'|'repo'} sort
  * @property {boolean} group
  * @property {string[]} states PR states to show, a subset of STATES.
- * @property {boolean} unreviewed Show only PRs with no approval and no change request.
+ * @property {boolean} unreviewed Show only PRs with no approval and no change request, plus PRs whose review of yours was requested again.
  * @property {string[]} seen Node ids of PRs marked as seen.
  */
 
@@ -85,11 +85,15 @@ const reviewerValue = (reviewer) => (reviewer.kind === 'team' ? `team:${reviewer
 const reviewerLabel = (reviewer) => (reviewer.kind === 'team' ? `${reviewer.name} (team)` : reviewer.name);
 const isDirectlyPending = (pr, login) => login !== null && pr.pendingReviewers.some((r) => r.kind === 'user' && r.name === login);
 
-function matches({ pr, status }, prefs) {
+const hasReviewedBefore = (pr, login) => login !== null && pr.reviews.some((review) => review.author === login);
+const isReReviewRequest = (pr, login) => isDirectlyPending(pr, login) && hasReviewedBefore(pr, login);
+
+function matches({ pr, status }, prefs, viewerLogin) {
   if (!prefs.states.includes(status.state)) {
     return false;
   }
-  if (prefs.unreviewed && (status.approvedBy.length > 0 || status.changesBy.length > 0)) {
+  if (prefs.unreviewed && (status.approvedBy.length > 0 || status.changesBy.length > 0)
+    && !isReReviewRequest(pr, viewerLogin)) {
     return false;
   }
   if (prefs.reviewer !== '__all__'
@@ -159,12 +163,14 @@ function buildOptions(entries) {
  * @param {Prefs} prefs
  * @param {string|null} viewerLogin
  * @param {number} now
+ * @param {{markNew?: boolean}} [options] With markNew false the viewer login only feeds the filters.
  * @returns {ViewModel}
  */
-export function buildView(entries, prefs, viewerLogin, now) {
+export function buildView(entries, prefs, viewerLogin, now, options = {}) {
+  const { markNew = true } = options;
   const seen = new Set(prefs.seen);
-  const isNew = (pr) => isDirectlyPending(pr, viewerLogin) && !seen.has(pr.id);
-  const visible = entries.filter((entry) => matches(entry, prefs));
+  const isNew = (pr) => markNew && isDirectlyPending(pr, viewerLogin) && !seen.has(pr.id);
+  const visible = entries.filter((entry) => matches(entry, prefs, viewerLogin));
   const sorted = [...visible].sort(comparator(prefs.sort));
   const rows = sorted.map((entry) => toRow(entry, isNew(entry.pr), now));
 

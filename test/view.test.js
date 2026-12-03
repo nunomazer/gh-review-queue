@@ -186,3 +186,40 @@ test('a partial approval under a required-review rule hides the pull request', (
   assert.deepEqual(keys(buildView(entries, prefs({ states: ['awaiting_review'] }), null, NOW)), ['repo-a#1', 'repo-a#2']);
   assert.deepEqual(keys(buildView(entries, prefs({ states: ['awaiting_review'], unreviewed: true }), null, NOW)), ['repo-a#1']);
 });
+
+const rereview = (o = {}) => entry({
+  reviews: [review('sam', 'CHANGES_REQUESTED', T0), review('ana', 'APPROVED', T0)],
+  pendingReviewers: [user('sam')],
+  ...o,
+});
+
+test('a review requested again from you shows the pull request under the unreviewed filter', () => {
+  const view = buildView([rereview()], prefs({ unreviewed: true }), 'sam', NOW);
+  assert.deepEqual(keys(view), ['repo-a#1']);
+});
+
+test('the exception needs a pending request to you', () => {
+  const view = buildView([rereview({ pendingReviewers: [] })], prefs({ unreviewed: true }), 'sam', NOW);
+  assert.equal(view.shown, 0);
+});
+
+test('the exception needs a review of yours', () => {
+  const view = buildView([rereview({ reviews: [review('ana', 'APPROVED', T0)] })], prefs({ unreviewed: true }), 'sam', NOW);
+  assert.equal(view.shown, 0);
+});
+
+test('team requests do not trigger the exception', () => {
+  const view = buildView([rereview({ pendingReviewers: [{ kind: 'team', name: 'sam' }] })], prefs({ unreviewed: true }), 'sam', NOW);
+  assert.equal(view.shown, 0);
+});
+
+test('without a viewer login only the plain rule applies', () => {
+  const view = buildView([rereview()], prefs({ unreviewed: true }), null, NOW);
+  assert.equal(view.shown, 0);
+});
+
+test('markNew false marks nothing new', () => {
+  const view = buildView([entry({ pendingReviewers: [user('sam')] })], prefs(), 'sam', NOW, { markNew: false });
+  assert.equal(view.groups[0].rows[0].isNew, false);
+  assert.deepEqual(view.newIds, []);
+});
