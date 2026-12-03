@@ -162,16 +162,17 @@ export function listLines(view, { width, color, selectedId }) {
 
 /**
  * Header cut to the width from the left part (org, filters, interval) first,
- * so the update time and the new count stay at the right end; when even they
- * do not fit, the new count is kept and the update time dropped.
- * @param {{org: string, filters: string[], intervalMin: number, updatedText: string|null, newCount: number}} header
+ * so the count, the update time and the new count stay at the right end; when
+ * they do not fit, the update time goes first, then the count.
+ * @param {{org: string, filters: string[], intervalMin: number, updatedText: string|null, newCount: number, count?: number|null}} header
  * @param {number} width
  * @returns {string}
  */
 function headerText(header, width) {
   const left = sanitize([`Review queue${SEPARATOR}${header.org}`, ...header.filters, `every ${header.intervalMin} min`].join(SEPARATOR));
   const newText = header.newCount > 0 ? `${header.newCount} new` : null;
-  const tail = [[header.updatedText, newText], [newText]]
+  const countText = typeof header.count === 'number' ? `${header.count} ${header.count === 1 ? 'PR' : 'PRs'}` : null;
+  const tail = [[countText, header.updatedText, newText], [countText, newText], [newText]]
     .map((parts) => sanitize(parts.filter(Boolean).map((part) => `${SEPARATOR}${part}`).join('')))
     .find((text) => displayWidth(text) < width) ?? '';
   return truncate(left, width - displayWidth(tail)) + tail;
@@ -180,7 +181,7 @@ function headerText(header, width) {
 /**
  * Composes the whole screen: exactly `height` lines, each at most `width`
  * columns wide, plus the pull request id under every line.
- * @param {{width: number, height: number, color: boolean, header: {org: string, filters: string[], intervalMin: number, updatedText: string|null, newCount: number}, progress: string|null, notice: string|null, list: ListLine[]|null, emptyText: string, scrollTop: number}} input
+ * @param {{width: number, height: number, color: boolean, header: {org: string, filters: string[], intervalMin: number, updatedText: string|null, newCount: number, count?: number|null}, progress: string|null, notice: string|null, list: ListLine[]|null, emptyText: string, scrollTop: number}} input
  * @returns {{lines: string[], hitIds: Array<string|null>, listHeight: number}}
  */
 export function renderScreen({ width, height, color, header, progress, notice, list, emptyText, scrollTop }) {

@@ -368,3 +368,20 @@ test('clampScroll after the list shrinks or the terminal resizes', () => {
   assert.equal(clampScroll(-2, 20, 5), 0);
   assert.equal(clampScroll(4, 20, 5), 4);
 });
+
+test('the header shows the pull request count before the update time', () => {
+  const base = { org: 'acme', filters: [], intervalMin: 5, updatedText: 'updated 40 s ago', newCount: 2 };
+  assert.equal(strip(screen({ width: 100, header: { ...base, count: 12 } }).lines[0]),
+    'Review queue · acme · every 5 min · 12 PRs · updated 40 s ago · 2 new');
+  assert.equal(strip(screen({ width: 100, header: { ...base, count: 1 } }).lines[0]),
+    'Review queue · acme · every 5 min · 1 PR · updated 40 s ago · 2 new');
+  assert.equal(strip(screen({ width: 100, header: { ...base, count: null } }).lines[0]),
+    'Review queue · acme · every 5 min · updated 40 s ago · 2 new');
+});
+
+test('a cut header drops the update time before the count, and keeps the new count', () => {
+  const long = { org: 'acme-corp', filters: ['reviewer: some-user'], intervalMin: 5, updatedText: `updated ${'9'.repeat(30)} s ago`, newCount: 2, count: 12 };
+  const mid = strip(screen({ width: 50, header: long }).lines[0]);
+  assert.ok(displayWidth(mid) <= 50, mid);
+  assert.ok(mid.endsWith('… · 12 PRs · 2 new'), mid);
+});

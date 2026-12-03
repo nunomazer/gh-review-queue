@@ -597,3 +597,19 @@ test('screen enters and leaves the terminal modes once', () => {
   assert.equal(LEAVE_SEQUENCE, '\x1b[?7h\x1b[?1000l\x1b[?1006l\x1b[?25h\x1b[?1049l');
   assert.deepEqual(screen.size(), { width: 100, height: 30 });
 });
+
+test('the list view header shows how many pull requests are listed', async () => {
+  const app = start({ options: { group: false } });
+  app.emit(viewer, done([pr(1), pr(2), pr(3)]));
+  assert.equal(app.lines()[0], 'Review queue · acme · every 5 min · 3 PRs · updated 40 s ago');
+  app.input('q');
+  assert.equal(await app.result, 0);
+});
+
+test('the grouped view header shows no count', async () => {
+  const app = start();
+  app.emit(viewer, done([pr(1), pr(2)]));
+  assert.equal(app.lines()[0], 'Review queue · acme · every 5 min · updated 40 s ago');
+  app.input('q');
+  assert.equal(await app.result, 0);
+});

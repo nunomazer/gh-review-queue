@@ -55,7 +55,7 @@ See [Terminal panel](#terminal-panel).
 | `--state <list>` | all | Only pull requests in these states: a comma-separated list of `awaiting`, `no-reviewer`, `changes`, `blocked`, `ready` |
 | `--unreviewed` | off | Only pull requests with no approval and no change request; comments do not count. A pull request also shows when your review was requested again after you already reviewed it |
 | `--sort oldest\|newest\|repo` | `oldest` | Sort order |
-| `--list` | off | One list instead of groups by repository |
+| `--list` | off | One list instead of groups by repository; the header shows how many pull requests are listed |
 | `--interval <min>` | `5` | Refresh interval: 1, 2, 5, 10, 15 or 30 minutes |
 | `--notify` | off | Desktop notification when a pull request shown in the panel enters your review queue |
 

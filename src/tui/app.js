@@ -53,10 +53,10 @@ const MOVES = new Map([
 /**
  * Header, progress, notice and empty-list texts of one frame.
  * @param {Session} session
- * @param {{newCount: number}|null} current
+ * @param {{view: import('../../public/lib/view.js').ViewModel, newCount: number}|null} current
  * @param {string} org
  * @param {number} now
- * @returns {{header: {org: string, filters: string[], intervalMin: number, updatedText: string|null, newCount: number}, progress: string|null, notice: string|null, emptyText: string}}
+ * @returns {{header: {org: string, filters: string[], intervalMin: number, updatedText: string|null, newCount: number, count: number|null}, progress: string|null, notice: string|null, emptyText: string}}
  */
 function frameTexts(session, current, org, now) {
   const { live, options, refreshing } = session;
@@ -72,7 +72,8 @@ function frameTexts(session, current, org, now) {
     emptyText = refreshing ? LOADING_TEXT : '';
   }
   return {
-    header: { org, filters: filterSummary(session), intervalMin: options.intervalMin, updatedText, newCount: current?.newCount ?? 0 },
+    header: { org, filters: filterSummary(session), intervalMin: options.intervalMin, updatedText, newCount: current?.newCount ?? 0,
+      count: !options.group && current ? current.view.shown : null },
     progress: live.progress,
     notice: live.problem ? problemText(live.problem, { org, lastSuccessAt, refreshKey: 'r' }) : null,
     emptyText,
